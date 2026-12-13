@@ -1,4 +1,4 @@
-name: Verify Oppermann Conjecture & Andrica Inequality on V8 Wheel (10^10)
+name: Verify FLINT/Arb 256-Bit Ball Arithmetic Bounds
 
 on:
   push:
@@ -10,28 +10,33 @@ permissions:
   contents: write
 
 jobs:
-  verify-oppermann-andrica:
+  verify-arb-balls:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
+      - name: Install FLINT & Arb Rigorous Ball Arithmetic Library
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libflint-dev
 
       - name: Setup Lean 4
         uses: leanprover/lean-action@v1
         with:
           build: false
 
-      - name: Compile and Execute Oppermann & Andrica Engine (10^10)
+      - name: Compile and Execute 256-Bit Arb Transcendental Audit
         run: |
-          gcc -O3 -Wall -Wextra -fopenmp src/oppermann_andrica_v8_1e10.c -o oppermann_andrica -lm
-          ./oppermann_andrica
-          lean LeanCerts/OppermannAndrica_1e10_Cert.lean
+          gcc -O3 -Wall -Wextra src/arb_256bit_riemann_euler_cert.c -o arb_cert -lflint -lmpfr -lgmp -lm
+          ./arb_cert
+          lean LeanCerts/Arb256BitBallArithmetic_Cert.lean
 
-      - name: Commit Certified Oppermann & Andrica Certificate to GitHub
+      - name: Commit Certified Arb 256-Bit Certificate to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/OppermannAndrica_1e10_Cert.lean
-          git commit -m "Seal Certified Oppermann Conjecture & Andrica Bound (10^10) in Lean 4" || exit 0
+          git add LeanCerts/Arb256BitBallArithmetic_Cert.lean
+          git commit -m "Seal Certified FLINT/Arb 256-Bit Ball Arithmetic Bounds in Lean 4" || exit 0
           git push
