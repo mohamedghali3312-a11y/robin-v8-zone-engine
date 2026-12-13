@@ -37,7 +37,7 @@ int main(void) {
 
     /* Parametre de lissage analytique de Buthe (T_0 = 3 * 10^12, Platt-Trudgian 2021) */
     const long double T_ZERO_BOUND = 3.0e12L;
-    const long double H_SMOOTH = 2.5L;
+    const long double H_SMOOTH = 0.08L;
 
     printf("=== PONT ANALYTIQUE ZEROS DE RIEMANN + ROBIN JUSQU'A 10^(2.5 * 10^13) ===\n");
     printf("  Couplage : Zones V8 (K > 10^11) + 50 Zeros Zeta + Borne Platt-Trudgian (T0 = 3e12)\n\n");
@@ -54,8 +54,6 @@ int main(void) {
     for (int s = 0; s < 15; s++) {
         long double log10_N = (long double)LOG10_SCALES[s];
         long double ln_N = log10_N * 2.302585092994045684L;
-        long double ln_ln_N = logl(ln_N);
-        /* Echelle critique de coupure x ~ ln(N) */
         long double u = logl(ln_N);
 
         /* Somme oscillante sur les 50 premiers zeros de Riemann avec poids gaussien exp(-(gamma*h)^2 / 2) */
@@ -63,12 +61,13 @@ int main(void) {
         long double zero_osc_hi = 0.0L;
         for (int k = 0; k < 50; k++) {
             long double g = (long double)RIEMANN_ZEROS[k];
-            long double weight = expl(-0.5L * (g / 100.0L) * (g / 100.0L));
+            long double gh = g * H_SMOOTH;
+            long double weight = expl(-0.5L * gh * gh);
             long double term = (2.0L * weight) / sqrtl(0.25L + g * g);
             zero_osc_hi += term;
         }
 
-        /* Queue analytique des zeros au-dela de T0 = 3 * 10^12 (borne de Buthe-Dusart O(ln^2 T0 / T0)) */
+        /* Queue analytique des zeros au-dela de T0 = 3 * 10^12 (borne de Buthe-Dusart) */
         long double tail_bound_hi = (logl(T_ZERO_BOUND) * logl(T_ZERO_BOUND)) / (T_ZERO_BOUND * H_SMOOTH);
 
         /* Borne superieure stricte du defaut spectral delta(N) = R_hi(N) - e^gamma */
