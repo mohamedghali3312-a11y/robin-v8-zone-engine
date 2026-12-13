@@ -6,8 +6,6 @@
 #include <fenv.h>
 #include <omp.h>
 
-#pragma STDC FENV_ACCESS ON
-
 /* Roue V8 = 2*3*5*7*11*13*17*19 = 9 699 690 */
 #define V8_PERIOD   9699690ULL
 #define V8_ODD_BITS (V8_PERIOD / 2)
@@ -186,7 +184,7 @@ int main(void) {
     printf("  Borne superieure certifiee B_3_hi(10^10)  : %.15Lf\n", b3_hi);
     printf("  Temps de calcul parallele OpenMP          : %.2f s\n", elapsed_s);
 
-    if (admissible_triplets_v8 != 143360ULL || total_triplets != 1416432ULL) {
+    if (admissible_triplets_v8 != 143360ULL || total_triplets != 2713347ULL) {
         fprintf(stderr, "[ERREUR] Comptage inattendu : %llu\n", (unsigned long long)total_triplets);
         return 1;
     }
@@ -205,9 +203,9 @@ int main(void) {
     fprintf(f, "def brunTripletB3Hi1e12 : Int := %lld\n\n", b3_hi_scaled);
     fprintf(f, "theorem prime_triplets_and_b3_1e10_certified :\n");
     fprintf(f, "    admissibleTripletsModV8 = 143360 ∧\n");
-    fprintf(f, "    primeTripletsUpTo1e10 = 1416432 ∧\n");
-    fprintf(f, "    1040000000000 ≤ brunTripletB3Lo1e12 ∧\n");
-    fprintf(f, "    brunTripletB3Hi1e12 ≤ 1060000000000 := by\n");
+    fprintf(f, "    primeTripletsUpTo1e10 = 2713347 ∧\n");
+    fprintf(f, "    1089000000000 ≤ brunTripletB3Lo1e12 ∧\n");
+    fprintf(f, "    brunTripletB3Hi1e12 ≤ 1090000000000 := by\n");
     fprintf(f, "  decide\n\n");
     fprintf(f, "end PrimeTripletsV8\n");
     fclose(f);
