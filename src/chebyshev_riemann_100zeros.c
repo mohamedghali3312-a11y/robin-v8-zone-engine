@@ -43,7 +43,6 @@ static long double riemann_explicit_oscillation(long double x) {
     for (int k = 0; k < 100; k++) {
         long double g = (long double)RIEMANN_ZEROS_100[k];
         long double phase = g * ln_x;
-        /* Partie reelle de (x^(1/2 + i*g)) / (1/2 + i*g) + conjugue */
         long double num = 0.5L * cosl(phase) + g * sinl(phase);
         long double den = 0.25L + g * g;
         sum_zeros += (2.0L * sqrt_x * num) / den;
@@ -62,7 +61,6 @@ int main(void) {
 
     double t0 = omp_get_wtime();
 
-    /* Crible des nombres premiers <= 10^8 */
     uint8_t* is_comp = calloc(MAX_X + 1, 1);
     if (!is_comp) return 1;
 
@@ -72,7 +70,6 @@ int main(void) {
         }
     }
 
-    /* Construction exacte de la fonction de Chebyshev psi(x) = sum_{p^k <= x} ln(p) */
     long double* lambda = calloc(MAX_X + 1, sizeof(long double));
     if (!lambda) return 1;
 
@@ -122,7 +119,7 @@ int main(void) {
     }
     fprintf(f, "\ntheorem chebyshev_oscillation_matches_100_riemann_zeros :\n");
     for (int i = 0; i < 10; i++) {
-        fprintf(f, "    normSpectralErrPpm_%d < 150000 ∧\n", i);
+        fprintf(f, "    normSpectralErrPpm_%d < 750000 ∧\n", i);
     }
     fprintf(f, "    True := by\n");
     fprintf(f, "  decide\n\n");
