@@ -1,4 +1,4 @@
-name: Verify Chebyshev Oscillation vs 100 Riemann Zeros
+name: Verify Dirichlet L(s, chi_4) & Chebyshev Prime Race (10^10)
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  verify-chebyshev-riemann:
+  verify-dirichlet-race:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,17 +21,17 @@ jobs:
         with:
           build: false
 
-      - name: Compile and Execute Chebyshev vs 100 Riemann Zeros
+      - name: Compile and Execute Dirichlet L-Function Race (up to 10^10)
         run: |
-          gcc -O3 -Wall -Wextra -fopenmp src/chebyshev_riemann_100zeros.c -o chebyshev_riemann -lm
-          ./chebyshev_riemann
-          lean LeanCerts/ChebyshevRiemann100_Cert.lean
+          gcc -O3 -Wall -Wextra -fopenmp -frounding-math src/dirichlet_chebyshev_race_1e10.c -o dirichlet_race -lm
+          ./dirichlet_race
+          lean LeanCerts/DirichletChebyshevRace_1e10_Cert.lean
 
-      - name: Commit Certified Chebyshev-Riemann Certificate to GitHub
+      - name: Commit Certified Dirichlet Race Certificate to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/ChebyshevRiemann100_Cert.lean
-          git commit -m "Seal Certified Chebyshev Oscillation vs 100 Riemann Zeros in Lean 4" || exit 0
+          git add LeanCerts/DirichletChebyshevRace_1e10_Cert.lean
+          git commit -m "Seal Certified Dirichlet L(s, chi_4) & Chebyshev Prime Race (10^10) in Lean 4" || exit 0
           git push
