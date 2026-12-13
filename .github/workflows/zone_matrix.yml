@@ -15,12 +15,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Lean 4 (elan)
-        run: |
-          curl https://githubusercontent.com -sSf | sh -s -- -y --default-toolchain leanprover/lean4:stable
-          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Setup Lean 4
+        uses: leanprover/lean-action@v1
+        with:
+          build: false
 
-      - name: Compile C99/OpenMP Engine (No -ffast-math)
+      - name: Compile C99/OpenMP Engine
         run: |
           mkdir -p bin LeanCerts
           gcc -O3 -march=native -fopenmp -std=c99 src/v8_zone_engine.c -o bin/v8_zone_engine -lm
@@ -41,3 +41,4 @@ jobs:
         with:
           name: cert-zone-${{ matrix.zone }}
           path: LeanCerts/Zone_${{ matrix.zone }}_Cert.lean
+
