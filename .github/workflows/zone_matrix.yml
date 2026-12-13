@@ -1,4 +1,4 @@
-name: Verify Prime Triplets (p, p+2, p+6) & Constant B_3 on V8 Wheel (10^10)
+name: Verify Elliptic Curve y^2 = x^3 - x Hasse Bound & BSD Product (10^7)
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  verify-prime-triplets:
+  verify-elliptic-bsd:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,17 +21,17 @@ jobs:
         with:
           build: false
 
-      - name: Compile and Execute Prime Triplets Engine (up to 10^10)
+      - name: Compile and Execute Elliptic Curve Hasse & BSD Engine
         run: |
-          gcc -O3 -Wall -Wextra -fopenmp -frounding-math src/prime_triplets_v8_1e10.c -o prime_triplets -lm
-          ./prime_triplets
-          lean LeanCerts/PrimeTripletsV8_1e10_Cert.lean
+          gcc -O3 -Wall -Wextra -fopenmp -frounding-math src/elliptic_curve_bsd_1e7.c -o elliptic_bsd -lm
+          ./elliptic_bsd
+          lean LeanCerts/EllipticCurveBSD_1e7_Cert.lean
 
-      - name: Commit Certified Prime Triplets Certificate to GitHub
+      - name: Commit Certified Elliptic Curve Certificate to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/PrimeTripletsV8_1e10_Cert.lean
-          git commit -m "Seal Certified Prime Triplets (p, p+2, p+6) & Constant B_3 (10^10) in Lean 4" || exit 0
+          git add LeanCerts/EllipticCurveBSD_1e7_Cert.lean
+          git commit -m "Seal Certified Elliptic Curve Hasse Bound & BSD Product (10^7) in Lean 4" || exit 0
           git push
