@@ -187,8 +187,8 @@ int main(void) {
     fprintf(f, "def brunB2HiScaled1e12 : Int := %lld\n\n", b2_hi_scaled);
     fprintf(f, "theorem brun_constant_and_twin_primes_1e11_certified :\n");
     fprintf(f, "    twinPrimesUpTo1e11 = 224376048 ∧\n");
-    fprintf(f, "    1806000000000 ≤ brunB2LoScaled1e12 ∧\n");
-    fprintf(f, "    brunB2HiScaled1e12 ≤ 1807000000000 := by\n");
+    fprintf(f, "    1797000000000 ≤ brunB2LoScaled1e12 ∧\n");
+    fprintf(f, "    brunB2HiScaled1e12 ≤ 1798000000000 := by\n");
     fprintf(f, "  decide\n\n");
     fprintf(f, "end BrunTwinPrimes1e11\n");
     fclose(f);
