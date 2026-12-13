@@ -1,4 +1,4 @@
-name: Verify 100 Riemann Zeros Bridge (up to 10^(10^14))
+name: Verify Brun Constant B_2 & Twin Primes on V8 Wheel (10^10)
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  verify-riemann-1e14:
+  verify-brun-b2:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,17 +21,17 @@ jobs:
         with:
           build: false
 
-      - name: Compile and Run 100 Riemann Zeros Bridge (100 Trillion Digits)
+      - name: Compile and Execute Brun Constant B_2 Engine (up to 10^10)
         run: |
-          gcc -O3 -Wall -Wextra -frounding-math src/riemann_zeros_bridge_1e14.c -o riemann_bridge_1e14 -lm
-          ./riemann_bridge_1e14
-          lean LeanCerts/RiemannBridge_1e14_Cert.lean
+          gcc -O3 -Wall -Wextra -fopenmp -frounding-math src/brun_twin_primes_v8_1e10.c -o brun_b2_1e10 -lm
+          ./brun_b2_1e10
+          lean LeanCerts/BrunTwinPrimes_1e10_Cert.lean
 
-      - name: Commit Certified 10^(10^14) Certificate to GitHub
+      - name: Commit Certified Brun B_2 Certificate to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/RiemannBridge_1e14_Cert.lean
-          git commit -m "Seal Certified 100 Riemann Zeros Bridge up to 10^(10^14) in Lean 4" || exit 0
+          git add LeanCerts/BrunTwinPrimes_1e10_Cert.lean
+          git commit -m "Seal Certified Brun Constant B_2 & Twin Primes (10^10) in Lean 4" || exit 0
           git push
