@@ -7,7 +7,6 @@
 #include <float.h>
 #include <omp.h>
 
-#pragma STDC FENV_ACCESS ON
 _Static_assert(LDBL_MANT_DIG >= 64, "Precision etendue 80-bit/128-bit requise !");
 
 /* --- PARAMÈTRES DE LA ROUE V8 (2*3*5*7*11*13*17*19 = 9 699 690) --- */
@@ -28,19 +27,36 @@ typedef struct {
     long double ln_sigma_hi;
 } ZoneResult;
 
+/* Barrière stricte empêchant GCC -O3 de déplacer les instructions FPU autour de fesetround */
+static inline void set_round_barrier(int mode) {
+    __asm__ __volatile__("" ::: "memory");
+    fesetround(mode);
+    __asm__ __volatile__("" ::: "memory");
+}
+
+static inline long double force_eval_ld(long double x) {
+    __asm__ __volatile__("" : "+t"(x) :: "memory");
+    return x;
+}
+
 /* 1. Audit matériel IEEE-754 au démarrage */
 void verify_hardware_fenv(void) {
     volatile long double one = 1.0L, three = 3.0L;
-    fesetround(FE_DOWNWARD);
-    long double down = one / three;
-    fesetround(FE_UPWARD);
-    long double up = one / three;
-    fesetround(FE_TONEAREST);
+
+    set_round_barrier(FE_DOWNWARD);
+    volatile long double down = force_eval_ld(one / three);
+
+    set_round_barrier(FE_UPWARD);
+    volatile long double up = force_eval_ld(one / three);
+
+    set_round_barrier(FE_TONEAREST);
 
     if (!(down < up)) {
-        fprintf(stderr, "[FATAL] Echec arrondi materiel IEEE-754.\n");
+        fprintf(stderr, "[FATAL] Echec arrondi IEEE-754 : down=%La up=%La\n", down, up);
         exit(EXIT_FAILURE);
     }
+    printf("[OK] Audit materiel IEEE-754 valide (Mantisse: %d bits | Ecart: %Le)\n",
+           LDBL_MANT_DIG, up - down);
 }
 
 /* 2. Initialisation de l'anneau V8 avec symétrie miroir (Théorème 1) */
@@ -132,7 +148,7 @@ ZoneResult eval_segment(uint64_t seg_idx, const uint32_t* bp, size_t n_bp) {
     ZoneResult res = {0, 0, 0, 0.0L, 0.0L};
     uint64_t prev_p = 0;
 
-    fesetround(FE_DOWNWARD);
+    set_round_barrier(FE_DOWNWARD);
     for (uint64_t idx = 0; idx < V8_SEG_BYTES * 8ULL; idx++) {
         if ((buf[idx >> 3] >> (idx & 7)) & 1U) {
             uint64_t p = start + (idx << 1);
@@ -143,15 +159,18 @@ ZoneResult eval_segment(uint64_t seg_idx, const uint32_t* bp, size_t n_bp) {
             res.prime_count++;
         }
     }
+    res.ln_N_lo = force_eval_ld(res.ln_N_lo);
 
-    fesetround(FE_UPWARD);
+    set_round_barrier(FE_UPWARD);
     for (uint64_t idx = 0; idx < V8_SEG_BYTES * 8ULL; idx++) {
         if ((buf[idx >> 3] >> (idx & 7)) & 1U) {
             long double lp = (long double)(start + (idx << 1));
             res.ln_sigma_hi += logl(lp / (lp - 1.0L));
         }
     }
-    fesetround(FE_TONEAREST);
+    res.ln_sigma_hi = force_eval_ld(res.ln_sigma_hi);
+
+    set_round_barrier(FE_TONEAREST);
     free(buf);
     return res;
 }
@@ -198,13 +217,12 @@ int main(int argc, char** argv) {
 
     ZoneResult total = {0, 0, 0, 0.0L, 0.0L};
     if (zone_id == 0) {
-        /* Ajoute les 8 premiers premiers {2..19} de la roue V8 */
         const uint64_t v8p[8] = {2, 3, 5, 7, 11, 13, 17, 19};
         total.prime_count = 8;
         total.max_gap = 4;
-        fesetround(FE_DOWNWARD);
+        set_round_barrier(FE_DOWNWARD);
         for (int i = 0; i < 8; i++) total.ln_N_lo += logl((long double)v8p[i]);
-        fesetround(FE_UPWARD);
+        set_round_barrier(FE_UPWARD);
         for (int i = 0; i < 8; i++) {
             long double lp = (long double)v8p[i];
             total.ln_sigma_hi += logl(lp / (lp - 1.0L));
@@ -215,10 +233,10 @@ int main(int argc, char** argv) {
         total.prime_count += segs[s].prime_count;
         if (segs[s].max_prime > total.max_prime) total.max_prime = segs[s].max_prime;
         if (segs[s].max_gap > total.max_gap) total.max_gap = segs[s].max_gap;
-        fesetround(FE_DOWNWARD); total.ln_N_lo += segs[s].ln_N_lo;
-        fesetround(FE_UPWARD);   total.ln_sigma_hi += segs[s].ln_sigma_hi;
+        set_round_barrier(FE_DOWNWARD); total.ln_N_lo += segs[s].ln_N_lo;
+        set_round_barrier(FE_UPWARD);   total.ln_sigma_hi += segs[s].ln_sigma_hi;
     }
-    fesetround(FE_TONEAREST);
+    set_round_barrier(FE_TONEAREST);
 
     uint64_t z_start = 1ULL + first_seg * V8_SEG_SPAN;
     uint64_t z_end   = z_start + SEGS_PER_ZONE * V8_SEG_SPAN - 2ULL;
