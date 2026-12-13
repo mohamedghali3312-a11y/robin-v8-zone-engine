@@ -23,7 +23,7 @@ jobs:
       - name: Compile C99/OpenMP Engine
         run: |
           mkdir -p bin LeanCerts
-          gcc -O3 -march=native -fopenmp -std=c99 src/v8_zone_engine.c -o bin/v8_zone_engine -lm
+          gcc -O3 -march=native -frounding-math -fopenmp -std=c99 src/v8_zone_engine.c -o bin/v8_zone_engine -lm
 
       - name: Execute Zone ${{ matrix.zone }}
         run: |
@@ -41,4 +41,3 @@ jobs:
         with:
           name: cert-zone-${{ matrix.zone }}
           path: LeanCerts/Zone_${{ matrix.zone }}_Cert.lean
-
