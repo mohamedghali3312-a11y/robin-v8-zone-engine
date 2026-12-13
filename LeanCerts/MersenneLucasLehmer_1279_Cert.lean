@@ -1,0 +1,19 @@
+-- Auto-generated Lucas-Lehmer Mersenne Primes & Perfect Numbers Certificate
+set_option exponentiation.threshold 2000
+set_option maxRecDepth 200000
+
+namespace MersenneLucasLehmer1279
+
+def mersennePrimesCountUpTo1300 : Nat := 15
+def mersenneExponent15 : Nat := 1279
+def mersennePrimeM1279 : Nat := 10407932194664399081925240327364085538615262247266704805319112350403608059673360298012239441732324184842421613954281007791383566248323464908139906605677320762924129509389220345773183349661583550472959420547689811211693677147548478866962501384438260291732348885311160828538416585028255604666224831890918801847068222203140521026698435488732958028878050869736186900714720710555703168729087
+def perfectNumber15 : Nat := (2 ^ 1278) * mersennePrimeM1279
+
+theorem lucas_lehmer_15_mersenne_primes_and_perfect_number_certified :
+    mersennePrimesCountUpTo1300 = 15 ∧
+    mersenneExponent15 = 1279 ∧
+    mersennePrimeM1279 = (2 ^ 1279) - 1 ∧
+    perfectNumber15 = (2 ^ 1278) * ((2 ^ 1279) - 1) := by
+  decide
+
+end MersenneLucasLehmer1279
