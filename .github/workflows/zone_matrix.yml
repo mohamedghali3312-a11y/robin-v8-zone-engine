@@ -1,4 +1,4 @@
-name: Verify Lucas-Lehmer Mersenne Primes up to M_1279 (386 digits)
+name: Verify Oppermann Conjecture & Andrica Inequality on V8 Wheel (10^10)
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  verify-mersenne-ll:
+  verify-oppermann-andrica:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,17 +21,17 @@ jobs:
         with:
           build: false
 
-      - name: Compile and Execute Lucas-Lehmer Mersenne Engine
+      - name: Compile and Execute Oppermann & Andrica Engine (10^10)
         run: |
-          gcc -O3 -Wall -Wextra src/mersenne_lucas_lehmer_1279.c -o mersenne_ll
-          ./mersenne_ll
-          lean LeanCerts/MersenneLucasLehmer_1279_Cert.lean
+          gcc -O3 -Wall -Wextra -fopenmp src/oppermann_andrica_v8_1e10.c -o oppermann_andrica -lm
+          ./oppermann_andrica
+          lean LeanCerts/OppermannAndrica_1e10_Cert.lean
 
-      - name: Commit Certified Mersenne M_1279 Certificate to GitHub
+      - name: Commit Certified Oppermann & Andrica Certificate to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/MersenneLucasLehmer_1279_Cert.lean
-          git commit -m "Seal Certified Lucas-Lehmer Mersenne Prime M_1279 (386 digits) in Lean 4" || exit 0
+          git add LeanCerts/OppermannAndrica_1e10_Cert.lean
+          git commit -m "Seal Certified Oppermann Conjecture & Andrica Bound (10^10) in Lean 4" || exit 0
           git push
