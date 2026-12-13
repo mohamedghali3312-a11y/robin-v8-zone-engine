@@ -1,4 +1,4 @@
-name: Verify Elliptic Curve y^2 = x^3 - x Hasse Bound & BSD Product (10^7)
+name: Verify Euler Pentagonal Partitions & Ramanujan Congruences (n <= 2000)
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  verify-elliptic-bsd:
+  verify-ramanujan-partitions:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,17 +21,17 @@ jobs:
         with:
           build: false
 
-      - name: Compile and Execute Elliptic Curve Hasse & BSD Engine
+      - name: Compile and Execute Partition & Ramanujan Congruences Engine
         run: |
-          gcc -O3 -Wall -Wextra -fopenmp -frounding-math src/elliptic_curve_bsd_1e7.c -o elliptic_bsd -lm
-          ./elliptic_bsd
-          lean LeanCerts/EllipticCurveBSD_1e7_Cert.lean
+          gcc -O3 -Wall -Wextra src/ramanujan_partitions_2000.c -o ramanujan_partitions
+          ./ramanujan_partitions
+          lean LeanCerts/RamanujanPartitions_2000_Cert.lean
 
-      - name: Commit Certified Elliptic Curve Certificate to GitHub
+      - name: Commit Certified Ramanujan Partitions Certificate to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/EllipticCurveBSD_1e7_Cert.lean
-          git commit -m "Seal Certified Elliptic Curve Hasse Bound & BSD Product (10^7) in Lean 4" || exit 0
+          git add LeanCerts/RamanujanPartitions_2000_Cert.lean
+          git commit -m "Seal Certified Partition p(2000) & Ramanujan Congruences in Lean 4" || exit 0
           git push
