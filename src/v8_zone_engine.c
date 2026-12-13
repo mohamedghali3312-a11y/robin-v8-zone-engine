@@ -9,25 +9,25 @@
 
 _Static_assert(LDBL_MANT_DIG >= 64, "Precision etendue 80-bit/128-bit requise !");
 
-/* --- PARAMÈTRES DE LA ROUE V8 (2*3*5*7*11*13*17*19 = 9 699 690) --- */
+/* --- PARAMETRES DE LA ROUE V8 (2*3*5*7*11*13*17*19 = 9 699 690) --- */
 #define V8_PERIOD       9699690ULL
-#define V8_ODD_BITS     (V8_PERIOD / 2)          // 4 849 845 bits
-#define V8_UNROLLED_LEN (V8_ODD_BITS)            // 4 849 845 octets (8 périodes)
-#define V8_SEG_BYTES    1212462ULL               // ~1,15 Mo (cache L2)
-#define V8_SEG_SPAN     (V8_SEG_BYTES * 16ULL)   // 19 399 392 entiers par segment
-#define SEGS_PER_ZONE   1450ULL                  // 1 Zone = ~28,12 milliards d'entiers (5 vagues > 10^11 premiers)
+#define V8_ODD_BITS     (V8_PERIOD / 2)          /* 4 849 845 bits */
+#define V8_UNROLLED_LEN (V8_ODD_BITS)            /* 4 849 845 octets = 8 periodes completes */
+#define V8_SEG_BYTES    1212462ULL               /* ~1,15 Mo (cache L2) */
+#define V8_SEG_SPAN     (V8_SEG_BYTES * 16ULL)   /* 19 399 392 entiers par segment */
+#define SEGS_PER_ZONE   1450ULL                  /* 1 Zone = ~28,12 milliards d'entiers */
 
 static uint8_t v8_wheel_ring[V8_UNROLLED_LEN];
 
 typedef struct {
     uint64_t prime_count;
+    uint64_t first_prime;
     uint64_t max_prime;
     uint64_t max_gap;
     long double ln_N_lo;
     long double ln_sigma_hi;
 } ZoneResult;
 
-/* Barrière stricte empêchant GCC -O3 de déplacer les instructions FPU autour de fesetround */
 static inline void set_round_barrier(int mode) {
     __asm__ __volatile__("" ::: "memory");
     fesetround(mode);
@@ -39,7 +39,7 @@ static inline long double force_eval_ld(long double x) {
     return x;
 }
 
-/* 1. Audit matériel IEEE-754 au démarrage */
+/* 1. Audit materiel IEEE-754 au demarrage */
 void verify_hardware_fenv(void) {
     volatile long double one = 1.0L, three = 3.0L;
 
@@ -59,7 +59,7 @@ void verify_hardware_fenv(void) {
            LDBL_MANT_DIG, up - down);
 }
 
-/* 2. Initialisation de l'anneau V8 avec symétrie miroir (Théorème 1) */
+/* 2. Initialisation de l'anneau V8 avec symetrie miroir (sans debordement) */
 static inline void set_bit(uint8_t* b, uint64_t i, uint8_t v) {
     if (v) b[i >> 3] |= (uint8_t)(1U << (i & 7));
     else   b[i >> 3] &= (uint8_t)~(1U << (i & 7));
@@ -80,14 +80,16 @@ void init_v8_wheel(void) {
     for (uint64_t idx = 0; idx <= half; idx++) {
         set_bit(v8_wheel_ring, (V8_ODD_BITS - 1) - idx, get_bit(v8_wheel_ring, idx));
     }
+    /* Recopie stricte dans les limites de V8_UNROLLED_LEN * 8 bits */
+    const uint64_t total_bits = V8_UNROLLED_LEN * 8ULL;
     for (uint64_t p = 1; p < 8; p++) {
         uint64_t base = p * V8_ODD_BITS;
-        for (uint64_t idx = 0; idx < V8_ODD_BITS; idx++)
+        for (uint64_t idx = 0; idx < V8_ODD_BITS && (base + idx) < total_bits; idx++)
             set_bit(v8_wheel_ring, base + idx, get_bit(v8_wheel_ring, idx));
     }
 }
 
-/* 3. Remplissage par repère glissant sur l'anneau V8 */
+/* 3. Remplissage par repere glissant sur l'anneau V8 */
 void fill_segment_v8(uint8_t* restrict buf, uint64_t seg_idx) {
     size_t off = (seg_idx * V8_SEG_BYTES) % V8_UNROLLED_LEN;
     if (off + V8_SEG_BYTES <= V8_UNROLLED_LEN) {
@@ -99,7 +101,7 @@ void fill_segment_v8(uint8_t* restrict buf, uint64_t seg_idx) {
     }
 }
 
-/* 4. Génération des nombres premiers de base <= sqrt(max) */
+/* 4. Generation dynamique des nombres premiers de base <= sqrt(max) */
 uint32_t* get_base_primes(uint32_t limit, size_t* count) {
     uint8_t* comp = calloc((limit / 2) + 1, 1);
     if (!comp) exit(EXIT_FAILURE);
@@ -129,7 +131,7 @@ ZoneResult eval_segment(uint64_t seg_idx, const uint32_t* bp, size_t n_bp) {
     if (!buf) exit(EXIT_FAILURE);
 
     fill_segment_v8(buf, seg_idx);
-    if (seg_idx == 0) buf[0] &= ~1U; // 1 n'est pas premier
+    if (seg_idx == 0) buf[0] &= ~1U; /* 1 n'est pas premier */
 
     for (size_t i = 0; i < n_bp; i++) {
         uint64_t p = bp[i], p2 = p * p;
@@ -145,7 +147,7 @@ ZoneResult eval_segment(uint64_t seg_idx, const uint32_t* bp, size_t n_bp) {
         }
     }
 
-    ZoneResult res = {0, 0, 0, 0.0L, 0.0L};
+    ZoneResult res = {0, 0, 0, 0, 0.0L, 0.0L};
     uint64_t prev_p = 0;
 
     set_round_barrier(FE_DOWNWARD);
@@ -153,6 +155,7 @@ ZoneResult eval_segment(uint64_t seg_idx, const uint32_t* bp, size_t n_bp) {
         if ((buf[idx >> 3] >> (idx & 7)) & 1U) {
             uint64_t p = start + (idx << 1);
             res.ln_N_lo += logl((long double)p);
+            if (res.first_prime == 0) res.first_prime = p;
             if (prev_p > 0 && (p - prev_p) > res.max_gap) res.max_gap = p - prev_p;
             prev_p = p;
             res.max_prime = p;
@@ -175,7 +178,7 @@ ZoneResult eval_segment(uint64_t seg_idx, const uint32_t* bp, size_t n_bp) {
     return res;
 }
 
-/* 6. Export du micro-certificat Lean 4 (avec mantisse non signée uint64_t exacte) */
+/* 6. Export du micro-certificat Lean 4 */
 void emit_lean_zone(uint64_t zone_id, uint64_t start_val, uint64_t end_val, ZoneResult z) {
     char fname[128];
     snprintf(fname, sizeof(fname), "LeanCerts/Zone_%llu_Cert.lean", (unsigned long long)zone_id);
@@ -204,10 +207,15 @@ int main(int argc, char** argv) {
     verify_hardware_fenv();
     init_v8_wheel();
 
-    size_t n_bp = 0;
-    uint32_t* bp = get_base_primes(2000000, &n_bp);
-
     uint64_t first_seg = zone_id * SEGS_PER_ZONE;
+    uint64_t start_val = 1ULL + first_seg * V8_SEG_SPAN;
+    uint64_t end_val   = start_val + SEGS_PER_ZONE * V8_SEG_SPAN - 2ULL;
+
+    /* Borne dynamique sqrt(end_val) pour garantir la primalite exacte a toute echelle */
+    uint32_t sieve_limit = (uint32_t)sqrtl((long double)end_val) + 100U;
+    size_t n_bp = 0;
+    uint32_t* bp = get_base_primes(sieve_limit, &n_bp);
+
     ZoneResult* segs = malloc(SEGS_PER_ZONE * sizeof(ZoneResult));
     if (!segs) exit(EXIT_FAILURE);
 
@@ -216,39 +224,39 @@ int main(int argc, char** argv) {
         segs[s] = eval_segment(first_seg + s, bp, n_bp);
     }
 
-    ZoneResult total = {0, 0, 0, 0.0L, 0.0L};
+    ZoneResult total = {0, 0, 0, 0, 0.0L, 0.0L};
+    uint64_t last_prime = 0;
+
     if (zone_id == 0) {
         const uint64_t v8p[8] = {2, 3, 5, 7, 11, 13, 17, 19};
         total.prime_count = 8;
         total.max_gap = 4;
+        last_prime = 19;
         set_round_barrier(FE_DOWNWARD);
         for (int i = 0; i < 8; i++) total.ln_N_lo += logl((long double)v8p[i]);
         set_round_barrier(FE_UPWARD);
-        for (int i = 0; i < 8; i++) {
-            long double lp = (long double)v8p[i];
-            total.ln_sigma_hi += logl(lp / (lp - 1.0L));
-        }
+        for (int i = 0; i < 8; i++) total.ln_sigma_hi += logl((long double)v8p[i] / (long double)(v8p[i] - 1ULL));
+        set_round_barrier(FE_TONEAREST);
     }
 
     for (uint64_t s = 0; s < SEGS_PER_ZONE; s++) {
         total.prime_count += segs[s].prime_count;
-        if (segs[s].max_prime > total.max_prime) total.max_prime = segs[s].max_prime;
         if (segs[s].max_gap > total.max_gap) total.max_gap = segs[s].max_gap;
-        set_round_barrier(FE_DOWNWARD); total.ln_N_lo += segs[s].ln_N_lo;
-        set_round_barrier(FE_UPWARD);   total.ln_sigma_hi += segs[s].ln_sigma_hi;
+        if (last_prime > 0 && segs[s].first_prime > 0) {
+            uint64_t boundary_gap = segs[s].first_prime - last_prime;
+            if (boundary_gap > total.max_gap) total.max_gap = boundary_gap;
+        }
+        if (segs[s].max_prime > 0) last_prime = segs[s].max_prime;
+        total.max_prime = last_prime;
+
+        set_round_barrier(FE_DOWNWARD);
+        total.ln_N_lo += segs[s].ln_N_lo;
+        set_round_barrier(FE_UPWARD);
+        total.ln_sigma_hi += segs[s].ln_sigma_hi;
+        set_round_barrier(FE_TONEAREST);
     }
-    set_round_barrier(FE_TONEAREST);
 
-    uint64_t z_start = 1ULL + first_seg * V8_SEG_SPAN;
-    uint64_t z_end   = z_start + SEGS_PER_ZONE * V8_SEG_SPAN - 2ULL;
+    printf("[ZONE %llu] Intervalle [%llu, %llu] | Premiers: %llu | MaxGap: %llu\n",
+           (unsigned long long)zone_id, (unsigned long long)start_val, (unsigned long long)end_val,
+           (unsigned long long)total.prime_count, (unsigned long long)total.max_gap);
 
-    printf("[ZONE %llu] Intervalle [%llu, %llu] | Premiers: %llu | Max Gap: %llu\n",
-           (unsigned long long)zone_id, (unsigned long long)z_start,
-           (unsigned long long)z_end, (unsigned long long)total.prime_count,
-           (unsigned long long)total.max_gap);
-
-    emit_lean_zone(zone_id, z_start, z_end, total);
-    free(segs);
-    free(bp);
-    return 0;
-}
