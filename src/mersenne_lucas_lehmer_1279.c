@@ -205,6 +205,8 @@ int main(void) {
     if (!f) return 1;
 
     fprintf(f, "-- Auto-generated Lucas-Lehmer Mersenne Primes & Perfect Numbers Certificate\n");
+    fprintf(f, "set_option exponentiation.threshold 2000\n");
+    fprintf(f, "set_option maxRecDepth 200000\n\n");
     fprintf(f, "namespace MersenneLucasLehmer1279\n\n");
     fprintf(f, "def mersennePrimesCountUpTo1300 : Nat := %d\n", found_cnt);
     fprintf(f, "def mersenneExponent15 : Nat := %d\n", found_exponents[14]);
