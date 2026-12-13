@@ -1,0 +1,44 @@
+name: V8 Zone Matrix & Lean 4 Audit
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  compute-zones:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        # Lance 8 zones en parallèle (Zones 0 à 7 = ~10 milliards d'entiers)
+        zone: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Lean 4 (elan)
+        run: |
+          curl https://githubusercontent.com -sSf | sh -s -- -y
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+
+      - name: Compile C99/OpenMP Engine (No -ffast-math)
+        run: |
+          mkdir -p bin LeanCerts
+          gcc -O3 -march=native -fopenmp -std=c99 src/v8_zone_engine.c -o bin/v8_zone_engine -lm
+
+      - name: Execute Zone ${{ matrix.zone }}
+        run: |
+          ./bin/v8_zone_engine ${{ matrix.zone }}
+          cat LeanCerts/Zone_${{ matrix.zone }}_Cert.lean
+
+      - name: Verify Lean 4 Certificate
+        run: |
+          cd LeanCerts
+          lean ZoneChecks.lean
+          lean Zone_${{ matrix.zone }}_Cert.lean
+
+      - name: Upload Zone Certificate Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: cert-zone-${{ matrix.zone }}
+          path: LeanCerts/Zone_${{ matrix.zone }}_Cert.lean
