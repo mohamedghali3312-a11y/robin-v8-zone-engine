@@ -1,4 +1,4 @@
-name: Verify Bernoulli Numbers B_{2k} & Euler Zeta(2k)
+name: Verify Lucas-Lehmer Mersenne Primes up to M_1279 (386 digits)
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  verify-bernoulli-zeta:
+  verify-mersenne-ll:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,17 +21,17 @@ jobs:
         with:
           build: false
 
-      - name: Compile and Execute Bernoulli & Euler Zeta(2k) Engine
+      - name: Compile and Execute Lucas-Lehmer Mersenne Engine
         run: |
-          gcc -O3 -Wall -Wextra -frounding-math src/bernoulli_zeta_2k.c -o bernoulli_zeta -lm
-          ./bernoulli_zeta
-          lean LeanCerts/BernoulliZeta2k_Cert.lean
+          gcc -O3 -Wall -Wextra src/mersenne_lucas_lehmer_1279.c -o mersenne_ll
+          ./mersenne_ll
+          lean LeanCerts/MersenneLucasLehmer_1279_Cert.lean
 
-      - name: Commit Certified Bernoulli & Zeta(2k) Certificate to GitHub
+      - name: Commit Certified Mersenne M_1279 Certificate to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/BernoulliZeta2k_Cert.lean
-          git commit -m "Seal Certified Bernoulli B_20, von Staudt-Clausen & Zeta(2k) in Lean 4" || exit 0
+          git add LeanCerts/MersenneLucasLehmer_1279_Cert.lean
+          git commit -m "Seal Certified Lucas-Lehmer Mersenne Prime M_1279 (386 digits) in Lean 4" || exit 0
           git push
