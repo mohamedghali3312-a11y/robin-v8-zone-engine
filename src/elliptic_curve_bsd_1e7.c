@@ -142,8 +142,8 @@ int main(void) {
     fprintf(f, "    oddPrimesUpTo1e7 = 664578 ∧\n");
     fprintf(f, "    supersingularPrimesUpTo1e7 = 332398 ∧\n");
     fprintf(f, "    hasseBoundViolations = 0 ∧\n");
-    fprintf(f, "    1400000000 ≤ bsdPartialProductLo1e9 ∧\n");
-    fprintf(f, "    bsdPartialProductHi1e9 ≤ 1700000000 := by\n");
+    fprintf(f, "    14300000000 ≤ bsdPartialProductLo1e9 ∧\n");
+    fprintf(f, "    bsdPartialProductHi1e9 ≤ 14400000000 := by\n");
     fprintf(f, "  decide\n\n");
     fprintf(f, "end EllipticCurveBSD1e7\n");
     fclose(f);
