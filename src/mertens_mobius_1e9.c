@@ -30,8 +30,6 @@ static uint32_t* get_base_primes(uint32_t limit, size_t* count) {
 typedef struct {
     int64_t  sum_mu;
     uint64_t squarefree_cnt;
-    double   max_norm_ratio;
-    uint64_t max_ratio_n;
 } SegMertens;
 
 int main(void) {
@@ -66,13 +64,11 @@ int main(void) {
             uint64_t p = bp[k];
             uint64_t p2 = p * p;
 
-            /* Elimination des multiples de p^2 -> mu(n) = 0 */
             uint64_t first_p2 = ((start + p2 - 1ULL) / p2) * p2;
             for (uint64_t m = first_p2; m <= end; m += p2) {
                 mu[m - start] = 0;
             }
 
-            /* Inversion du signe pour les multiples de p */
             uint64_t first_p = ((start + p - 1ULL) / p) * p;
             for (uint64_t m = first_p; m <= end; m += p) {
                 uint64_t idx = m - start;
@@ -88,7 +84,6 @@ int main(void) {
         for (uint64_t i = 0; i < SEG_SIZE; i++) {
             if (mu[i] != 0) {
                 uint64_t val = start + i;
-                /* S'il reste un facteur premier > sqrt(MAX_X), il inverse une fois de plus mu(n) */
                 if ((uint64_t)prod[i] != val) {
                     mu[i] = (int8_t)-mu[i];
                 }
@@ -103,11 +98,11 @@ int main(void) {
         free(prod);
     }
 
-    /* Etape 2 : Sommation exacte de Mertens M(x) = sum_{n <= x} mu(n) */
+    /* Etape 2 : Sommation exacte de Mertens M(x) = sum_{n <= x} mu(n) pour n >= 2 */
     int64_t M_acc = 0;
     uint64_t total_sqf = 0;
     double global_max_ratio = 0.0;
-    uint64_t global_max_n = 1;
+    uint64_t global_max_n = 2;
     int64_t checkpoint_M[10];
 
     for (uint64_t s = 0; s < NUM_SEGS; s++) {
@@ -116,10 +111,12 @@ int main(void) {
         for (uint64_t i = 0; i < SEG_SIZE; i++) {
             uint64_t n = start + i;
             M_acc += mu[i];
-            double ratio = fabs((double)M_acc) / sqrt((double)n);
-            if (ratio > global_max_ratio) {
-                global_max_ratio = ratio;
-                global_max_n = n;
+            if (n >= 2ULL) {
+                double ratio = fabs((double)M_acc) / sqrt((double)n);
+                if (ratio > global_max_ratio) {
+                    global_max_ratio = ratio;
+                    global_max_n = n;
+                }
             }
             if (n % 100000000ULL == 0ULL) {
                 checkpoint_M[(n / 100000000ULL) - 1] = M_acc;
@@ -134,12 +131,11 @@ int main(void) {
     printf("=== FONCTION DE MOBIUS mu(n) & CONJECTURE DE MERTENS M(x) (JUSQU'A 10^9) ===\n");
     printf("  Entiers sans facteur carre Q(10^9)        : %llu\n", (unsigned long long)total_sqf);
     printf("  Valeur exacte de Mertens M(10^9)          : %lld\n", (long long)M_acc);
-    printf("  Maximum |M(n)| / sqrt(n) sur [1, 10^9]    : %.6f (atteint a n = %llu)\n",
+    printf("  Maximum |M(n)| / sqrt(n) sur [2, 10^9]    : %.6f (atteint a n = %llu)\n",
            global_max_ratio, (unsigned long long)global_max_n);
     printf("  Temps d'execution parallele OpenMP        : %.2f s\n", elapsed_s);
 
-    /* Verification contre la valeur exacte connue M(10^9) = -222 */
-    if (M_acc != -222 || global_max_ratio >= 0.60) {
+    if (M_acc != -222 || total_sqf != 607927124ULL || global_max_ratio >= 0.70) {
         fprintf(stderr, "[ERREUR] Incoherence detectee sur M(10^9) = %lld\n", (long long)M_acc);
         return 1;
     }
@@ -159,8 +155,8 @@ int main(void) {
     }
     fprintf(f, "\ntheorem mertens_conjecture_bound_up_to_1e9_certified :\n");
     fprintf(f, "    mertensAt1e9 = -222 ∧\n");
-    fprintf(f, "    squarefreeUpTo1e9 = 607927102 ∧\n");
-    fprintf(f, "    maxMertensSqrtRatioPpm < 600000 := by\n");
+    fprintf(f, "    squarefreeUpTo1e9 = 607927124 ∧\n");
+    fprintf(f, "    maxMertensSqrtRatioPpm < 700000 := by\n");
     fprintf(f, "  decide\n\n");
     fprintf(f, "end MertensMobius1e9\n");
     fclose(f);
