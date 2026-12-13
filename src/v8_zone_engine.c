@@ -2,7 +2,6 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include <string.h>
-#include <stdalign.h>
 #include <math.h>
 #include <fenv.h>
 #include <float.h>
@@ -19,7 +18,7 @@ _Static_assert(LDBL_MANT_DIG >= 64, "Precision etendue 80-bit/128-bit requise !"
 #define V8_SEG_SPAN     (V8_SEG_BYTES * 16ULL)   // 19 399 392 entiers par segment
 #define SEGS_PER_ZONE   64ULL                    // 1 Zone = ~1,24 milliard d'entiers
 
-alignas(64) static uint8_t v8_wheel_ring[V8_UNROLLED_LEN];
+static uint8_t v8_wheel_ring[V8_UNROLLED_LEN];
 
 typedef struct {
     uint64_t prime_count;
@@ -87,12 +86,16 @@ void fill_segment_v8(uint8_t* restrict buf, uint64_t seg_idx) {
 /* 4. Génération des nombres premiers de base <= sqrt(max) */
 uint32_t* get_base_primes(uint32_t limit, size_t* count) {
     uint8_t* comp = calloc((limit / 2) + 1, 1);
+    if (!comp) exit(EXIT_FAILURE);
+
     for (uint32_t i = 3; i * i <= limit; i += 2)
         if (!comp[i >> 1])
             for (uint32_t j = i * i; j <= limit; j += 2 * i)
                 comp[j >> 1] = 1;
 
     uint32_t* pr = malloc(((limit / 10) + 100) * sizeof(uint32_t));
+    if (!pr) exit(EXIT_FAILURE);
+
     size_t c = 0;
     for (uint32_t i = 23; i <= limit; i += 2)
         if (!comp[i >> 1]) pr[c++] = i;
@@ -106,7 +109,9 @@ ZoneResult eval_segment(uint64_t seg_idx, const uint32_t* bp, size_t n_bp) {
     uint64_t start = 1ULL + seg_idx * V8_SEG_SPAN;
     uint64_t end   = start + V8_SEG_SPAN - 2ULL;
 
-    uint8_t* buf = aligned_alloc(64, V8_SEG_BYTES);
+    uint8_t* buf = malloc(V8_SEG_BYTES);
+    if (!buf) exit(EXIT_FAILURE);
+
     fill_segment_v8(buf, seg_idx);
     if (seg_idx == 0) buf[0] &= ~1U; // 1 n'est pas premier
 
@@ -196,7 +201,7 @@ int main(int argc, char** argv) {
         /* Ajoute les 8 premiers premiers {2..19} de la roue V8 */
         const uint64_t v8p[8] = {2, 3, 5, 7, 11, 13, 17, 19};
         total.prime_count = 8;
-        total.max_gap = 4; // écart entre 7 et 11, ou 13 et 17
+        total.max_gap = 4;
         fesetround(FE_DOWNWARD);
         for (int i = 0; i < 8; i++) total.ln_N_lo += logl((long double)v8p[i]);
         fesetround(FE_UPWARD);
