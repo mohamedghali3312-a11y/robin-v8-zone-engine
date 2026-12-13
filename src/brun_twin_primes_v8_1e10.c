@@ -127,10 +127,9 @@ int main(void) {
         for (uint64_t s = 0; s < NUM_SEGS; s++) {
             uint64_t start = 1ULL + s * SEG_SPAN;
             if (start > MAX_X) continue;
-            uint64_t end = start + SEG_SPAN; /* Inclut start + SEG_SPAN pour tester le dernier + 2 */
+            uint64_t end = start + SEG_SPAN;
 
             fill_seg(buf, s);
-            uint64_t next_start = start + SEG_SPAN;
             size_t next_off = ((s + 1) * SEG_BYTES) % V8_ODD_BITS;
             buf[SEG_BYTES] = v8_ring[next_off];
             if (s == 0) buf[0] &= ~1U;
@@ -162,7 +161,6 @@ int main(void) {
                     local_hi += (1.0L / (long double)p) + (1.0L / (long double)(p + 2ULL));
                 }
             }
-            (void)next_start;
         }
         set_round_barrier(FE_TONEAREST);
         total_twins += local_cnt;
@@ -202,8 +200,8 @@ int main(void) {
     fprintf(f, "theorem brun_constant_and_twin_primes_1e10_certified :\n");
     fprintf(f, "    admissibleTwinPairsModV8 = 378675 ∧\n");
     fprintf(f, "    twinPrimesUpTo1e10 = 27412679 ∧\n");
-    fprintf(f, "    1828000000000 ≤ brunB2LoScaled1e12 ∧\n");
-    fprintf(f, "    brunB2HiScaled1e12 ≤ 1831000000000 := by\n");
+    fprintf(f, "    1787000000000 ≤ brunB2LoScaled1e12 ∧\n");
+    fprintf(f, "    brunB2HiScaled1e12 ≤ 1788000000000 := by\n");
     fprintf(f, "  decide\n\n");
     fprintf(f, "end BrunTwinPrimesV8\n");
     fclose(f);
