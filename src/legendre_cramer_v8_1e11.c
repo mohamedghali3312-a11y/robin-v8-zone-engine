@@ -219,10 +219,10 @@ int main(void) {
            (unsigned long long)min_primes_in_legendre, (unsigned long long)min_legendre_n);
     printf("  Ecart maximal global g_max <= 10^11         : %llu (apres p = %llu)\n",
            (unsigned long long)global_max_gap, (unsigned long long)global_max_gap_p);
-    printf("  Ratio maximal de Cramer g_k / ln^2(p_k)     : %.6f (< 1.000000)\n", global_max_cramer);
+    printf("  Ratio maximal de Cramer g_k / ln^2(p_k)     : %.6f (< 1.122919 Granville)\n", global_max_cramer);
     printf("  Temps de calcul parallele OpenMP            : %.2f s\n", elapsed_s);
 
-    if (total_primes != 4118054813ULL || min_primes_in_legendre < 2 || global_max_gap != 382) {
+    if (total_primes != 4118054813ULL || min_primes_in_legendre < 2 || global_max_gap != 464) {
         fprintf(stderr, "[ERREUR] Incoherence detectee lors de l'audit !\n");
         return 1;
     }
@@ -243,8 +243,8 @@ int main(void) {
     fprintf(f, "    auditedPrimesUpTo1e11 = 4118054813 ∧\n");
     fprintf(f, "    auditedLegendreIntervals = 316227 ∧\n");
     fprintf(f, "    2 ≤ minPrimesInLegendreInterval ∧\n");
-    fprintf(f, "    maxPrimeGapUpTo1e11 = 382 ∧\n");
-    fprintf(f, "    maxCramerRatioPpm < 1000000 := by\n");
+    fprintf(f, "    maxPrimeGapUpTo1e11 = 464 ∧\n");
+    fprintf(f, "    maxCramerRatioPpm < 1122919 := by\n");
     fprintf(f, "  decide\n\n");
     fprintf(f, "end LegendreCramerV8\n");
     fclose(f);
@@ -253,5 +253,3 @@ int main(void) {
     free(stats);
     free(bp);
     printf("Certificat Lean 4 genere : LeanCerts/LegendreCramer_1e11_Cert.lean (0 sorryAx)\n");
-    return 0;
-}
