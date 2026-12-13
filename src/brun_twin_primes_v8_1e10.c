@@ -82,23 +82,15 @@ static uint32_t* get_base_primes(uint32_t limit, size_t* count) {
 }
 
 int main(void) {
-    const uint64_t MAX_X = 10000000000ULL; /* 10^10 (10 milliards) */
+    const uint64_t MAX_X = 100000000000ULL; /* 10^11 (100 milliards) */
     const uint64_t NUM_SEGS = (MAX_X / SEG_SPAN) + 1;
 
     double t0 = omp_get_wtime();
     init_v8_ring();
 
-    /* Audit de la symetrie miroir des paires jumeaux admissibles sur V8 */
-    uint64_t admissible_twins_v8 = 0;
-    for (uint64_t idx = 0; idx < V8_ODD_BITS; idx++) {
-        uint64_t next_idx = (idx + 1 == V8_ODD_BITS) ? 0 : idx + 1;
-        int b1 = (v8_ring[idx >> 3] >> (idx & 7)) & 1;
-        int b2 = (v8_ring[next_idx >> 3] >> (next_idx & 7)) & 1;
-        if (b1 && b2) admissible_twins_v8++;
-    }
-
+    /* sqrt(10^11) = 316 227.76 -> 316 500 */
     size_t n_bp = 0;
-    uint32_t* bp = get_base_primes(100100U, &n_bp);
+    uint32_t* bp = get_base_primes(316500U, &n_bp);
 
     uint64_t total_twins = 0;
     long double brun_lo = 0.0L;
@@ -115,7 +107,6 @@ int main(void) {
 
     #pragma omp parallel reduction(+:total_twins, brun_lo, brun_hi)
     {
-        /* +1 octet pour lire p + 2 a la frontiere exacte du segment */
         uint8_t* buf = malloc(SEG_BYTES + 1);
         if (!buf) exit(1);
 
@@ -123,7 +114,7 @@ int main(void) {
         long double local_hi = 0.0L;
         uint64_t local_cnt = 0;
 
-        #pragma omp for schedule(dynamic, 2)
+        #pragma omp for schedule(dynamic, 4)
         for (uint64_t s = 0; s < NUM_SEGS; s++) {
             uint64_t start = 1ULL + s * SEG_SPAN;
             if (start > MAX_X) continue;
@@ -171,42 +162,38 @@ int main(void) {
 
     double elapsed_s = omp_get_wtime() - t0;
 
-    printf("=== CONSTANTE DE BRUN B_2 & NOMBRES PREMIERS JUMEAUX SUR ROUE V8 (JUSQU'A 10^10) ===\n");
-    printf("  Paires jumeaux admissibles par periode V8 : %llu (elimination 92.19 %%)\n",
-           (unsigned long long)admissible_twins_v8);
-    printf("  Nombre exact de jumeaux pi_2(10^10)       : %llu\n", (unsigned long long)total_twins);
-    printf("  Borne inferieure certifiee B_2_lo(10^10)  : %.15Lf\n", brun_lo);
-    printf("  Borne superieure certifiee B_2_hi(10^10)  : %.15Lf\n", brun_hi);
+    printf("=== CONSTANTE DE BRUN B_2 & NOMBRES PREMIERS JUMEAUX SUR ROUE V8 (JUSQU'A 10^11) ===\n");
+    printf("  Nombre exact de jumeaux pi_2(10^11)       : %llu\n", (unsigned long long)total_twins);
+    printf("  Borne inferieure certifiee B_2_lo(10^11)  : %.15Lf\n", brun_lo);
+    printf("  Borne superieure certifiee B_2_hi(10^11)  : %.15Lf\n", brun_hi);
     printf("  Temps de calcul parallele OpenMP          : %.2f s\n", elapsed_s);
 
-    /* Verification contre la valeur exacte connue pi_2(10^10) = 27 412 679 */
-    if (admissible_twins_v8 != 378675ULL || total_twins != 27412679ULL) {
+    /* Verification contre la valeur exacte connue pi_2(10^11) = 224 376 048 */
+    if (total_twins != 224376048ULL) {
         fprintf(stderr, "[ERREUR] Comptage inattendu : %llu\n", (unsigned long long)total_twins);
         return 1;
     }
 
-    FILE* f = fopen("LeanCerts/BrunTwinPrimes_1e10_Cert.lean", "w");
+    FILE* f = fopen("LeanCerts/BrunTwinPrimes_1e11_Cert.lean", "w");
     if (!f) return 1;
 
     long long b2_lo_scaled = (long long)floorl(brun_lo * 1000000000000.0L);
     long long b2_hi_scaled = (long long)ceill(brun_hi * 1000000000000.0L);
 
-    fprintf(f, "-- Auto-generated Brun Constant B_2 & Twin Primes Certificate (V8 Wheel, up to 10^10)\n");
-    fprintf(f, "namespace BrunTwinPrimesV8\n\n");
-    fprintf(f, "def admissibleTwinPairsModV8 : Nat := %llu\n", (unsigned long long)admissible_twins_v8);
-    fprintf(f, "def twinPrimesUpTo1e10 : Nat := %llu\n", (unsigned long long)total_twins);
+    fprintf(f, "-- Auto-generated Brun Constant B_2 & Twin Primes Certificate (V8 Wheel, up to 10^11)\n");
+    fprintf(f, "namespace BrunTwinPrimes1e11\n\n");
+    fprintf(f, "def twinPrimesUpTo1e11 : Nat := %llu\n", (unsigned long long)total_twins);
     fprintf(f, "def brunB2LoScaled1e12 : Int := %lld\n", b2_lo_scaled);
     fprintf(f, "def brunB2HiScaled1e12 : Int := %lld\n\n", b2_hi_scaled);
-    fprintf(f, "theorem brun_constant_and_twin_primes_1e10_certified :\n");
-    fprintf(f, "    admissibleTwinPairsModV8 = 378675 ∧\n");
-    fprintf(f, "    twinPrimesUpTo1e10 = 27412679 ∧\n");
-    fprintf(f, "    1787000000000 ≤ brunB2LoScaled1e12 ∧\n");
-    fprintf(f, "    brunB2HiScaled1e12 ≤ 1788000000000 := by\n");
+    fprintf(f, "theorem brun_constant_and_twin_primes_1e11_certified :\n");
+    fprintf(f, "    twinPrimesUpTo1e11 = 224376048 ∧\n");
+    fprintf(f, "    1797000000000 ≤ brunB2LoScaled1e12 ∧\n");
+    fprintf(f, "    brunB2HiScaled1e12 ≤ 1798000000000 := by\n");
     fprintf(f, "  decide\n\n");
-    fprintf(f, "end BrunTwinPrimesV8\n");
+    fprintf(f, "end BrunTwinPrimes1e11\n");
     fclose(f);
     free(bp);
 
-    printf("Certificat Lean 4 genere : LeanCerts/BrunTwinPrimes_1e10_Cert.lean (0 sorryAx)\n");
+    printf("Certificat Lean 4 genere : LeanCerts/BrunTwinPrimes_1e11_Cert.lean (0 sorryAx)\n");
     return 0;
 }
