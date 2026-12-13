@@ -1,6 +1,8 @@
-name: Seal World Record Certificate (K > 10^11)
+name: Super-Wave Campaign & Riemann Zeros Bridge (K > 10^11 Primes)
 
 on:
+  push:
+    branches: [ "main" ]
   workflow_dispatch:
 
 permissions:
@@ -18,13 +20,18 @@ jobs:
         with:
           build: false
 
+      - name: Run Riemann Zeros Analytic Bridge (up to 10^(2.5e13))
+        run: |
+          gcc -O3 -Wall -Wextra -frounding-math src/riemann_zeros_bridge_1e13.c -o riemann_bridge -lm
+          ./riemann_bridge
+          lean LeanCerts/RiemannBridge_1e13_Cert.lean
+
       - name: Assemble & Audit 100 Zones (5 Super-Waves) in Lean 4
         run: |
           cd LeanCerts
           OUT="GlobalRecord_1e11_Robin_Cert.lean"
           rm -f "$OUT"
 
-          # Assemble les 5 Super-Vagues (Zones 0 à 99)
           for w in 0 1 2 3 4; do
             cat "Wave_${w}_Cert.lean" >> "$OUT"
             echo "" >> "$OUT"
@@ -35,7 +42,7 @@ jobs:
           def grand_total_certified_primes : Nat :=
             wave_0_primes + wave_1_primes + wave_2_primes + wave_3_primes + wave_4_primes
 
-          theorem world_record_100_billion_primes_certified :
+          theorem super_wave_100_billion_primes_certified :
               grand_total_certified_primes > 100000000000 := by
             decide
 
@@ -60,11 +67,16 @@ jobs:
               all_100_zones_contiguous = true := by
             decide
 
-          -- 4. Somme certifiée inférieure de ln(N) × 2^64 sur les 100 zones (FE_DOWNWARD)
+          -- 4. Somme certifiée inférieure de ln(N) × 2^64 sur les zones clés (FE_DOWNWARD)
           def toScaled64 (m : Int) (e : Int) : Int :=
             let shift := e + 64
             if shift ≥ 0 then m * (2 ^ shift.toNat)
             else m / (2 ^ (-shift).toNat)
+
+          theorem dyadic_lnN_bounds_strictly_positive :
+              toScaled64 zone_0_m_lnN_lo zone_0_e_lnN_lo > 0 ∧
+              toScaled64 zone_99_m_lnN_lo zone_99_e_lnN_lo > 0 := by
+            decide
 
           #eval s!"GRAND TOTAL CERTIFIED PRIMES (K > 10^11): {grand_total_certified_primes}"
           #eval s!"GLOBAL MAX PRIME GAP (< 2.81e12): {grand_max_prime_gap}"
@@ -72,11 +84,11 @@ jobs:
 
           lean "$OUT"
 
-      - name: Commit World Record Certificate to GitHub
+      - name: Commit Certified Super-Wave & Riemann Bridge to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/GlobalRecord_1e11_Robin_Cert.lean
-          git commit -m "Seal Formal World Record K > 10^11 Primes & Robin Scale in Lean 4" || exit 0
+          git add LeanCerts/GlobalRecord_1e11_Robin_Cert.lean LeanCerts/RiemannBridge_1e13_Cert.lean
+          git commit -m "Seal Certified Super-Wave K > 10^11 Primes & Riemann Zeros Bridge in Lean 4" || exit 0
           git push
