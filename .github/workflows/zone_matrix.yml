@@ -1,4 +1,4 @@
-name: Verify Euler Pentagonal Partitions & Ramanujan Congruences (n <= 2000)
+name: Verify Euler-Mascheroni Constant & Lagarias RH Criterion (n <= 10^6)
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  verify-ramanujan-partitions:
+  verify-lagarias-gamma:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,17 +21,17 @@ jobs:
         with:
           build: false
 
-      - name: Compile and Execute Partition & Ramanujan Congruences Engine
+      - name: Compile and Execute Lagarias & Euler-Mascheroni Engine
         run: |
-          gcc -O3 -Wall -Wextra src/ramanujan_partitions_2000.c -o ramanujan_partitions
-          ./ramanujan_partitions
-          lean LeanCerts/RamanujanPartitions_2000_Cert.lean
+          gcc -O3 -Wall -Wextra -frounding-math src/lagarias_euler_gamma_1e6.c -o lagarias_gamma -lm
+          ./lagarias_gamma
+          lean LeanCerts/LagariasEulerGamma_1e6_Cert.lean
 
-      - name: Commit Certified Ramanujan Partitions Certificate to GitHub
+      - name: Commit Certified Lagarias & Gamma Certificate to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/RamanujanPartitions_2000_Cert.lean
-          git commit -m "Seal Certified Partition p(2000) & Ramanujan Congruences in Lean 4" || exit 0
+          git add LeanCerts/LagariasEulerGamma_1e6_Cert.lean
+          git commit -m "Seal Certified Euler-Mascheroni Constant & Lagarias Criterion (10^6) in Lean 4" || exit 0
           git push
