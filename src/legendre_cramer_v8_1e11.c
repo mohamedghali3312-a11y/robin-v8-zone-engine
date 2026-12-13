@@ -253,3 +253,6 @@ int main(void) {
     free(stats);
     free(bp);
     printf("Certificat Lean 4 genere : LeanCerts/LegendreCramer_1e11_Cert.lean (0 sorryAx)\n");
+    return 0;
+}
+
