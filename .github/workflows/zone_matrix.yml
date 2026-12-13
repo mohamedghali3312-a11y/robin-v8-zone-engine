@@ -1,4 +1,4 @@
-name: Verify Mertens Function M(x) & Mobius Bound (10^9)
+name: Verify Prime Triplets (p, p+2, p+6) & Constant B_3 on V8 Wheel (10^10)
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  verify-mertens-mobius:
+  verify-prime-triplets:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,17 +21,17 @@ jobs:
         with:
           build: false
 
-      - name: Compile and Execute Mertens & Mobius Engine (up to 10^9)
+      - name: Compile and Execute Prime Triplets Engine (up to 10^10)
         run: |
-          gcc -O3 -Wall -Wextra -fopenmp src/mertens_mobius_1e9.c -o mertens_mobius -lm
-          ./mertens_mobius
-          lean LeanCerts/MertensMobius_1e9_Cert.lean
+          gcc -O3 -Wall -Wextra -fopenmp -frounding-math src/prime_triplets_v8_1e10.c -o prime_triplets -lm
+          ./prime_triplets
+          lean LeanCerts/PrimeTripletsV8_1e10_Cert.lean
 
-      - name: Commit Certified Mertens Certificate to GitHub
+      - name: Commit Certified Prime Triplets Certificate to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/MertensMobius_1e9_Cert.lean
-          git commit -m "Seal Certified Mertens Function M(10^9) = -222 & Bound in Lean 4" || exit 0
+          git add LeanCerts/PrimeTripletsV8_1e10_Cert.lean
+          git commit -m "Seal Certified Prime Triplets (p, p+2, p+6) & Constant B_3 (10^10) in Lean 4" || exit 0
           git push
