@@ -1,4 +1,4 @@
-name: Verify Legendre Conjecture & Cramer-Granville Bound (10^11)
+name: Verify Chebyshev Oscillation vs 100 Riemann Zeros
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  verify-legendre-cramer:
+  verify-chebyshev-riemann:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,17 +21,17 @@ jobs:
         with:
           build: false
 
-      - name: Compile and Execute Legendre & Cramer Audit (up to 10^11)
+      - name: Compile and Execute Chebyshev vs 100 Riemann Zeros
         run: |
-          gcc -O3 -Wall -Wextra -fopenmp src/legendre_cramer_v8_1e11.c -o legendre_cramer -lm
-          ./legendre_cramer
-          lean LeanCerts/LegendreCramer_1e11_Cert.lean
+          gcc -O3 -Wall -Wextra -fopenmp src/chebyshev_riemann_100zeros.c -o chebyshev_riemann -lm
+          ./chebyshev_riemann
+          lean LeanCerts/ChebyshevRiemann100_Cert.lean
 
-      - name: Commit Certified Legendre & Cramer Certificate to GitHub
+      - name: Commit Certified Chebyshev-Riemann Certificate to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/LegendreCramer_1e11_Cert.lean
-          git commit -m "Seal Certified Legendre Conjecture & Cramer Bound (10^11) in Lean 4" || exit 0
+          git add LeanCerts/ChebyshevRiemann100_Cert.lean
+          git commit -m "Seal Certified Chebyshev Oscillation vs 100 Riemann Zeros in Lean 4" || exit 0
           git push
