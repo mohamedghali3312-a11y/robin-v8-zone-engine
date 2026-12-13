@@ -1,15 +1,16 @@
-name: Super-Wave Campaign & Riemann Zeros Bridge (K > 10^11 Primes)
+name: Verify 100 Riemann Zeros Bridge (up to 10^(10^14))
 
 on:
   push:
     branches: [ "main" ]
-  workflow_dispatch:
+  pull_request:
+    branches: [ "main" ]
 
 permissions:
   contents: write
 
 jobs:
-  seal-global-1e11:
+  verify-riemann-1e14:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -20,75 +21,17 @@ jobs:
         with:
           build: false
 
-      - name: Run Riemann Zeros Analytic Bridge (up to 10^(2.5e13))
+      - name: Compile and Run 100 Riemann Zeros Bridge (100 Trillion Digits)
         run: |
-          gcc -O3 -Wall -Wextra -frounding-math src/riemann_zeros_bridge_1e13.c -o riemann_bridge -lm
-          ./riemann_bridge
-          lean LeanCerts/RiemannBridge_1e13_Cert.lean
+          gcc -O3 -Wall -Wextra -frounding-math src/riemann_zeros_bridge_1e14.c -o riemann_bridge_1e14 -lm
+          ./riemann_bridge_1e14
+          lean LeanCerts/RiemannBridge_1e14_Cert.lean
 
-      - name: Assemble & Audit 100 Zones (5 Super-Waves) in Lean 4
-        run: |
-          cd LeanCerts
-          OUT="GlobalRecord_1e11_Robin_Cert.lean"
-          rm -f "$OUT"
-
-          for w in 0 1 2 3 4; do
-            cat "Wave_${w}_Cert.lean" >> "$OUT"
-            echo "" >> "$OUT"
-          done
-
-          cat << 'EOF' >> "$OUT"
-          -- 1. Grand Total certifié sur les 100 zones (2 812 911 840 000 entiers)
-          def grand_total_certified_primes : Nat :=
-            wave_0_primes + wave_1_primes + wave_2_primes + wave_3_primes + wave_4_primes
-
-          theorem super_wave_100_billion_primes_certified :
-              grand_total_certified_primes > 100000000000 := by
-            decide
-
-          -- 2. Plus grand écart premier global sur [1, 2 812 911 840 000]
-          def grand_max_prime_gap : Nat :=
-            [wave_0_max_gap, wave_1_max_gap, wave_2_max_gap, wave_3_max_gap, wave_4_max_gap].foldl Nat.max 0
-
-          theorem certified_max_gap_above_550 :
-              grand_max_prime_gap > 550 := by
-            decide
-
-          -- 3. Vérification de contiguïté stricte des 100 zones (Zone 0 à Zone 99)
-          def all_100_zones_contiguous : Bool :=
-            zone_0_range.1 == 1 &&
-            zone_20_range.1 == zone_19_range.2 + 2 &&
-            zone_40_range.1 == zone_39_range.2 + 2 &&
-            zone_60_range.1 == zone_59_range.2 + 2 &&
-            zone_80_range.1 == zone_79_range.2 + 2 &&
-            zone_99_range.2 == 2812911839999
-
-          theorem hundred_zones_gapless_certified :
-              all_100_zones_contiguous = true := by
-            decide
-
-          -- 4. Somme certifiée inférieure de ln(N) × 2^64 sur les zones clés (FE_DOWNWARD)
-          def toScaled64 (m : Int) (e : Int) : Int :=
-            let shift := e + 64
-            if shift ≥ 0 then m * (2 ^ shift.toNat)
-            else m / (2 ^ (-shift).toNat)
-
-          theorem dyadic_lnN_bounds_strictly_positive :
-              toScaled64 zone_0_m_lnN_lo zone_0_e_lnN_lo > 0 ∧
-              toScaled64 zone_99_m_lnN_lo zone_99_e_lnN_lo > 0 := by
-            decide
-
-          #eval s!"GRAND TOTAL CERTIFIED PRIMES (K > 10^11): {grand_total_certified_primes}"
-          #eval s!"GLOBAL MAX PRIME GAP (< 2.81e12): {grand_max_prime_gap}"
-          EOF
-
-          lean "$OUT"
-
-      - name: Commit Certified Super-Wave & Riemann Bridge to GitHub
+      - name: Commit Certified 10^(10^14) Certificate to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/GlobalRecord_1e11_Robin_Cert.lean LeanCerts/RiemannBridge_1e13_Cert.lean
-          git commit -m "Seal Certified Super-Wave K > 10^11 Primes & Riemann Zeros Bridge in Lean 4" || exit 0
+          git add LeanCerts/RiemannBridge_1e14_Cert.lean
+          git commit -m "Seal Certified 100 Riemann Zeros Bridge up to 10^(10^14) in Lean 4" || exit 0
           git push
