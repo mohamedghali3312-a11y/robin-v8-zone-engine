@@ -175,7 +175,7 @@ ZoneResult eval_segment(uint64_t seg_idx, const uint32_t* bp, size_t n_bp) {
     return res;
 }
 
-/* 6. Export du micro-certificat Lean 4 pour la zone */
+/* 6. Export du micro-certificat Lean 4 (avec mantisse non signée uint64_t exacte) */
 void emit_lean_zone(uint64_t zone_id, uint64_t start_val, uint64_t end_val, ZoneResult z) {
     char fname[128];
     snprintf(fname, sizeof(fname), "LeanCerts/Zone_%llu_Cert.lean", (unsigned long long)zone_id);
@@ -183,17 +183,17 @@ void emit_lean_zone(uint64_t zone_id, uint64_t start_val, uint64_t end_val, Zone
     if (!f) return;
 
     int e_lo, e_sig;
-    int64_t m_lo  = (int64_t)ldexpl(frexpl(z.ln_N_lo, &e_lo), 64);
-    int64_t m_sig = (int64_t)ldexpl(frexpl(z.ln_sigma_hi, &e_sig), 64);
+    uint64_t m_lo  = (uint64_t)ldexpl(frexpl(z.ln_N_lo, &e_lo), 64);
+    uint64_t m_sig = (uint64_t)ldexpl(frexpl(z.ln_sigma_hi, &e_sig), 64);
 
     fprintf(f, "-- Auto-generated Zone Certificate (V8 Sliding Engine)\n");
     fprintf(f, "def zone_%llu_primes : Nat := %llu\n", (unsigned long long)zone_id, (unsigned long long)z.prime_count);
     fprintf(f, "def zone_%llu_max_gap : Nat := %llu\n", (unsigned long long)zone_id, (unsigned long long)z.max_gap);
     fprintf(f, "def zone_%llu_range : Nat × Nat := (%llu, %llu)\n",
             (unsigned long long)zone_id, (unsigned long long)start_val, (unsigned long long)end_val);
-    fprintf(f, "def zone_%llu_m_lnN_lo : Int := %lld\n", (unsigned long long)zone_id, (long long)m_lo);
+    fprintf(f, "def zone_%llu_m_lnN_lo : Int := %llu\n", (unsigned long long)zone_id, (unsigned long long)m_lo);
     fprintf(f, "def zone_%llu_e_lnN_lo : Int := %d\n", (unsigned long long)zone_id, e_lo - 64);
-    fprintf(f, "def zone_%llu_m_sig_hi : Int := %lld\n", (unsigned long long)zone_id, (long long)m_sig);
+    fprintf(f, "def zone_%llu_m_sig_hi : Int := %llu\n", (unsigned long long)zone_id, (unsigned long long)m_sig);
     fprintf(f, "def zone_%llu_e_sig_hi : Int := %d\n", (unsigned long long)zone_id, e_sig - 64);
     fclose(f);
 }
