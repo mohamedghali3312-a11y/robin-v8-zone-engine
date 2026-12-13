@@ -15,7 +15,7 @@ _Static_assert(LDBL_MANT_DIG >= 64, "Precision etendue 80-bit/128-bit requise !"
 #define V8_UNROLLED_LEN (V8_ODD_BITS)            // 4 849 845 octets (8 périodes)
 #define V8_SEG_BYTES    1212462ULL               // ~1,15 Mo (cache L2)
 #define V8_SEG_SPAN     (V8_SEG_BYTES * 16ULL)   // 19 399 392 entiers par segment
-#define SEGS_PER_ZONE   650ULL                   // 1 Zone = ~12,61 milliards d'entiers
+#define SEGS_PER_ZONE   1450ULL                  // 1 Zone = ~28,12 milliards d'entiers (5 vagues > 10^11 premiers)
 
 static uint8_t v8_wheel_ring[V8_UNROLLED_LEN];
 
