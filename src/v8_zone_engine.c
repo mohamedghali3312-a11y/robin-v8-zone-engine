@@ -15,7 +15,7 @@ _Static_assert(LDBL_MANT_DIG >= 64, "Precision etendue 80-bit/128-bit requise !"
 #define V8_UNROLLED_LEN (V8_ODD_BITS)            // 4 849 845 octets (8 périodes)
 #define V8_SEG_BYTES    1212462ULL               // ~1,15 Mo (cache L2)
 #define V8_SEG_SPAN     (V8_SEG_BYTES * 16ULL)   // 19 399 392 entiers par segment
-#define SEGS_PER_ZONE   64ULL                    // 1 Zone = ~1,24 milliard d'entiers
+#define SEGS_PER_ZONE   650ULL                   // 1 Zone = ~12,61 milliards d'entiers
 
 static uint8_t v8_wheel_ring[V8_UNROLLED_LEN];
 
@@ -208,7 +208,8 @@ int main(int argc, char** argv) {
     uint32_t* bp = get_base_primes(2000000, &n_bp);
 
     uint64_t first_seg = zone_id * SEGS_PER_ZONE;
-    ZoneResult segs[SEGS_PER_ZONE];
+    ZoneResult* segs = malloc(SEGS_PER_ZONE * sizeof(ZoneResult));
+    if (!segs) exit(EXIT_FAILURE);
 
     #pragma omp parallel for schedule(dynamic, 1)
     for (uint64_t s = 0; s < SEGS_PER_ZONE; s++) {
@@ -247,6 +248,7 @@ int main(int argc, char** argv) {
            (unsigned long long)total.max_gap);
 
     emit_lean_zone(zone_id, z_start, z_end, total);
+    free(segs);
     free(bp);
     return 0;
 }
