@@ -1,4 +1,4 @@
-name: Verify Euler-Mascheroni Constant & Lagarias RH Criterion (n <= 10^6)
+name: Verify Bernoulli Numbers B_{2k} & Euler Zeta(2k)
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  verify-lagarias-gamma:
+  verify-bernoulli-zeta:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,17 +21,17 @@ jobs:
         with:
           build: false
 
-      - name: Compile and Execute Lagarias & Euler-Mascheroni Engine
+      - name: Compile and Execute Bernoulli & Euler Zeta(2k) Engine
         run: |
-          gcc -O3 -Wall -Wextra -frounding-math src/lagarias_euler_gamma_1e6.c -o lagarias_gamma -lm
-          ./lagarias_gamma
-          lean LeanCerts/LagariasEulerGamma_1e6_Cert.lean
+          gcc -O3 -Wall -Wextra -frounding-math src/bernoulli_zeta_2k.c -o bernoulli_zeta
+          ./bernoulli_zeta
+          lean LeanCerts/BernoulliZeta2k_Cert.lean
 
-      - name: Commit Certified Lagarias & Gamma Certificate to GitHub
+      - name: Commit Certified Bernoulli & Zeta(2k) Certificate to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/LagariasEulerGamma_1e6_Cert.lean
-          git commit -m "Seal Certified Euler-Mascheroni Constant & Lagarias Criterion (10^6) in Lean 4" || exit 0
+          git add LeanCerts/BernoulliZeta2k_Cert.lean
+          git commit -m "Seal Certified Bernoulli B_20, von Staudt-Clausen & Zeta(2k) in Lean 4" || exit 0
           git push
