@@ -23,7 +23,7 @@ jobs:
 
       - name: Compile and Execute Bernoulli & Euler Zeta(2k) Engine
         run: |
-          gcc -O3 -Wall -Wextra -frounding-math src/bernoulli_zeta_2k.c -o bernoulli_zeta
+          gcc -O3 -Wall -Wextra -frounding-math src/bernoulli_zeta_2k.c -o bernoulli_zeta -lm
           ./bernoulli_zeta
           lean LeanCerts/BernoulliZeta2k_Cert.lean
 
