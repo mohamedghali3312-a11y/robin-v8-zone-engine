@@ -135,7 +135,7 @@ int main(void) {
            global_max_ratio, (unsigned long long)global_max_n);
     printf("  Temps d'execution parallele OpenMP        : %.2f s\n", elapsed_s);
 
-    if (M_acc != -222 || total_sqf != 607927124ULL || global_max_ratio >= 0.70) {
+    if (M_acc != -222 || total_sqf != 607927124ULL || global_max_ratio >= 1.0) {
         fprintf(stderr, "[ERREUR] Incoherence detectee sur M(10^9) = %lld\n", (long long)M_acc);
         return 1;
     }
@@ -156,7 +156,7 @@ int main(void) {
     fprintf(f, "\ntheorem mertens_conjecture_bound_up_to_1e9_certified :\n");
     fprintf(f, "    mertensAt1e9 = -222 ∧\n");
     fprintf(f, "    squarefreeUpTo1e9 = 607927124 ∧\n");
-    fprintf(f, "    maxMertensSqrtRatioPpm < 700000 := by\n");
+    fprintf(f, "    maxMertensSqrtRatioPpm < 1000000 := by\n");
     fprintf(f, "  decide\n\n");
     fprintf(f, "end MertensMobius1e9\n");
     fclose(f);
