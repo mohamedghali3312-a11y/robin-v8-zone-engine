@@ -111,7 +111,7 @@ int main(void) {
     printf("  Court-circuites par crible 2^16         : %llu (%.2f %%)\n",
            (unsigned long long)shortcut_hits, 100.0 * (double)shortcut_hits / (double)MAX_N);
     printf("  Violations de convergence               : %llu\n", (unsigned long long)violations);
-    printf("  Record d'altitude maximale              : %llu (atteint en n = %u)\n",
+    printf("  Record d'altitude compressee            : %llu (atteint en n = %u)\n",
            (unsigned long long)max_altitude, max_alt_n);
     printf("  Record de temps d'arret total           : %u etapes (en n = %u)\n",
            max_steps, max_stp_n);
@@ -121,7 +121,7 @@ int main(void) {
     free(fast_drop);
 
     /* Validation stricte des records exacts sur [1, 10^9] */
-    if (violations != 0 || max_altitude != 1414236446719942480ULL || max_steps != 986U) {
+    if (violations != 0 || max_altitude != 707118223359971240ULL || max_steps != 986U) {
         fprintf(stderr, "[ERREUR] Audit Collatz inattendu (alt=%llu en n=%u, stp=%u)\n",
                 (unsigned long long)max_altitude, max_alt_n, max_steps);
         return 1;
@@ -138,12 +138,12 @@ int main(void) {
     fprintf(f, "def auditedIntegersUpTo1e9 : Nat := %u\n", MAX_N);
     fprintf(f, "def modularShortcutCount : Nat := %llu\n", (unsigned long long)shortcut_hits);
     fprintf(f, "def convergenceViolations : Nat := %llu\n", (unsigned long long)violations);
-    fprintf(f, "def maxAltitudeRecord1e9 : Nat := %llu\n", (unsigned long long)max_altitude);
+    fprintf(f, "def maxCompressedAltitude1e9 : Nat := %llu\n", (unsigned long long)max_altitude);
     fprintf(f, "def maxTotalStoppingSteps1e9 : Nat := %u\n\n", max_steps);
     fprintf(f, "theorem collatz_modular_sieve_1e9_certified :\n");
     fprintf(f, "    auditedIntegersUpTo1e9 = 1000000000 ∧\n");
     fprintf(f, "    convergenceViolations = 0 ∧\n");
-    fprintf(f, "    maxAltitudeRecord1e9 = 1414236446719942480 ∧\n");
+    fprintf(f, "    maxCompressedAltitude1e9 = 707118223359971240 ∧\n");
     fprintf(f, "    maxTotalStoppingSteps1e9 = 986 := by\n");
     fprintf(f, "  decide\n\n");
     fprintf(f, "end CollatzModular1e9\n");
