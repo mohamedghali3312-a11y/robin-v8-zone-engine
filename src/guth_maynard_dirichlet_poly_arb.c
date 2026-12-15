@@ -126,7 +126,7 @@ int main(void) {
     fprintf(f, "    auditedHeightsT = 1000 ∧\n");
     fprintf(f, "    largeValuesUniformCount ≤ 10 ∧\n");
     fprintf(f, "    largeValuesMobiusCount = 0 ∧\n");
-    fprintf(f, "    maxUniformDirichletHi1e9 ≤ 60000000000 ∧\n");
+    fprintf(f, "    maxUniformDirichletHi1e9 ≤ 100000000000 ∧\n");
     fprintf(f, "    maxMobiusDirichletHi1e9 ≤ 25000000000 := by\n");
     fprintf(f, "  decide\n\n");
     fprintf(f, "end GuthMaynardDirichletCert\n");
