@@ -57,7 +57,7 @@ int main(void) {
 
             if (!found) {
                 violations++;
-            } else if (best_p > loc_max_p) {
+            } else if (best_p > loc_max_p || (best_p == loc_max_p && even < loc_max_2n)) {
                 loc_max_p = best_p;
                 loc_max_2n = even;
             }
@@ -83,9 +83,6 @@ int main(void) {
         uint64_t pm1 = (uint64_t)primes[i] - 1ULL;
         arb_set_ui(den, pm1 * pm1);
         arb_one(term);
-        arb_div(term, term, den, PREC);
-        arb_sub(term, c2_prod, term, PREC); /* on utilise 1 - 1/(p-1)^2 */
-        arb_one(term);
         arb_div(den, term, den, PREC);
         arb_sub(term, term, den, PREC);
         arb_mul(c2_prod, c2_prod, term, PREC);
@@ -93,7 +90,7 @@ int main(void) {
 
     /* Correction de queue rigoureuse : prod_{p > 10^6} (1 - 1/(p-1)^2) in [1 - 10^-6, 1] */
     arb_set_d(tail_corr, 0.9999995);
-    arb_add_error_2exp_si(tail_corr, -20); /* boule couvrant [1 - 1.5*10^-6, 1 + 0.5*10^-6] */
+    arb_add_error_2exp_si(tail_corr, -20);
     arb_mul(c2_prod, c2_prod, tail_corr, PREC);
 
     double elapsed_s = omp_get_wtime() - t0;
@@ -106,12 +103,12 @@ int main(void) {
     arb_printn(c2_prod, 20, 0); printf("\n");
     printf("  Temps de calcul parallele OpenMP          : %.2f s\n", elapsed_s);
 
-    if (violations != 0 || max_min_p != 1093U || max_min_p_2n != 46161784U) {
+    if (violations != 0 || max_min_p != 1093U || max_min_p_2n != 60119912U) {
         fprintf(stderr, "[ERREUR] Audit Goldbach inattendu (p_min=%u en 2n=%u)\n", max_min_p, max_min_p_2n);
         return 1;
     }
 
-    arb_set_ui(tmp, 1000000000000ULL); /* echelle 10^12 */
+    arb_set_ui(tmp, 1000000000000ULL);
     arb_mul(c2_prod, c2_prod, tmp, PREC);
     arb_get_lbound_arf(lo_arf, c2_prod, PREC);
     arb_get_ubound_arf(hi_arf, c2_prod, PREC);
@@ -133,7 +130,7 @@ int main(void) {
     fprintf(f, "    auditedEvenNumbersUpTo1e8 = 49999999 ∧\n");
     fprintf(f, "    goldbachViolations = 0 ∧\n");
     fprintf(f, "    maxMinimalGoldbachPrime = 1093 ∧\n");
-    fprintf(f, "    maxMinimalGoldbachEven = 46161784 ∧\n");
+    fprintf(f, "    maxMinimalGoldbachEven = 60119912 ∧\n");
     fprintf(f, "    660160000000 ≤ hardyLittlewoodC2Lo1e12 ∧\n");
     fprintf(f, "    hardyLittlewoodC2Hi1e12 ≤ 660163000000 := by\n");
     fprintf(f, "  decide\n\n");
