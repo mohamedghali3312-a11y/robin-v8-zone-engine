@@ -47,14 +47,16 @@ void init_v8_wheel(void) {
     }
 }
 
-void fill_segment_v8(uint8_t* restrict buf, uint64_t seg_idx) {
+/* Remplit le segment + 1 octet supplémentaire directement depuis l'anneau V8 (filtrage exact de end + 2) */
+void fill_segment_v8_plus1(uint8_t* restrict buf, uint64_t seg_idx) {
     size_t off = (seg_idx * V8_SEG_BYTES) % V8_UNROLLED_LEN;
-    if (off + V8_SEG_BYTES <= V8_UNROLLED_LEN) {
-        memcpy(buf, v8_wheel_ring + off, V8_SEG_BYTES);
+    size_t len = V8_SEG_BYTES + 1;
+    if (off + len <= V8_UNROLLED_LEN) {
+        memcpy(buf, v8_wheel_ring + off, len);
     } else {
         size_t first = V8_UNROLLED_LEN - off;
         memcpy(buf, v8_wheel_ring + off, first);
-        memcpy(buf + first, v8_wheel_ring, V8_SEG_BYTES - first);
+        memcpy(buf + first, v8_wheel_ring, len - first);
     }
 }
 
@@ -79,7 +81,6 @@ uint32_t* get_base_primes(uint32_t limit, size_t* count) {
 }
 
 int main(void) {
-    /* 51 549 segments V8 = 1 000 019 258 368 entiers (> 10^12) */
     const uint64_t NUM_SEGS = 51549ULL;
     const uint64_t LIMIT = 1000000000000ULL; /* 10^12 */
     double t0 = omp_get_wtime();
@@ -117,13 +118,11 @@ int main(void) {
             if (start > LIMIT) continue;
             uint64_t end = start + V8_SEG_SPAN - 2ULL;
 
-            fill_segment_v8(buf, seg_idx);
+            /* Copie V8 sur V8_SEG_BYTES + 1 octet pour que end + 2 soit déjà pré-filtré par V8 ! */
+            fill_segment_v8_plus1(buf, seg_idx);
             if (seg_idx == 0) buf[0] &= ~1U; /* 1 n'est pas premier */
 
-            /* On étend le crible de 2 entiers pour tester la paire frontière (end, end + 2) */
             uint64_t ext_end = end + 2ULL;
-            buf[V8_SEG_BYTES] = 0xFF;
-
             for (size_t i = 0; i < n_bp; i++) {
                 uint64_t p = bp[i], p2 = p * p;
                 if (p2 > ext_end) break;
@@ -138,17 +137,27 @@ int main(void) {
                 }
             }
 
-            /* Comptage exact des paires jumelles (p, p + 2) avec p <= 10^12 */
             uint64_t max_bits = V8_SEG_BYTES * 8ULL;
+
+            /* Passe 1 : Comptage exact + accumulation inférieure (FE_DOWNWARD) */
+            set_round_barrier(FE_DOWNWARD);
             for (uint64_t idx = 0; idx < max_bits; idx++) {
                 uint64_t p = start + (idx << 1);
                 if (p > LIMIT) break;
                 if (((buf[idx >> 3] >> (idx & 7)) & 1U) &&
                     ((buf[(idx + 1) >> 3] >> ((idx + 1) & 7)) & 1U)) {
                     loc_twins++;
-                    set_round_barrier(FE_DOWNWARD);
                     loc_lo += (1.0L / (long double)p) + (1.0L / (long double)(p + 2));
-                    set_round_barrier(FE_UPWARD);
+                }
+            }
+
+            /* Passe 2 : Accumulation supérieure (FE_UPWARD) */
+            set_round_barrier(FE_UPWARD);
+            for (uint64_t idx = 0; idx < max_bits; idx++) {
+                uint64_t p = start + (idx << 1);
+                if (p > LIMIT) break;
+                if (((buf[idx >> 3] >> (idx & 7)) & 1U) &&
+                    ((buf[(idx + 1) >> 3] >> ((idx + 1) & 7)) & 1U)) {
                     loc_hi += (1.0L / (long double)p) + (1.0L / (long double)(p + 2));
                 }
             }
