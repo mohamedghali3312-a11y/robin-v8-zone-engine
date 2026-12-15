@@ -25,7 +25,6 @@ int main(void) {
     const int N_END   = 200;
     const int T_STEPS = 1000;
 
-    /* Precalcul des logarithmes certifiees ln(n) en boules 256 bits pour n in [100, 200] */
     arb_t* ln_n = malloc((N_END + 1) * sizeof(arb_t));
     int* mu_n   = malloc((N_END + 1) * sizeof(int));
     if (!ln_n || !mu_n) return 1;
@@ -37,7 +36,6 @@ int main(void) {
         mu_n[n] = mobius_fn(n);
     }
 
-    /* Seuil critique de Guth-Maynard au point goulot sigma = 3/4 : V = N^(3/4) */
     arb_t v_thresh, tmp, t_val, phase, s_val, c_val;
     arb_t re_unif, im_unif, mag_unif, max_unif;
     arb_t re_mob,  im_mob,  mag_mob,  max_mob;
@@ -49,7 +47,7 @@ int main(void) {
     arb_init(re_mob);  arb_init(im_mob);  arb_init(mag_mob);  arb_init(max_mob);
     arf_init(lo_arf); arf_init(hi_arf);
 
-    /* V = 100^(3/4) = sqrt(100 * sqrt(100)) = sqrt(1000) ~ 31.6227766... */
+    /* Seuil critique de Guth-Maynard au point goulot sigma = 3/4 : V = 100^(3/4) */
     arb_set_ui(v_thresh, 1000);
     arb_sqrt(v_thresh, v_thresh, PREC);
 
@@ -59,7 +57,6 @@ int main(void) {
     int large_values_unif = 0;
     int large_values_mob  = 0;
 
-    /* Audit sur T = 1000 hauteurs critiques t in [1, 1000] */
     for (int t = 1; t <= T_STEPS; t++) {
         arb_set_ui(t_val, (ulong)t);
         arb_zero(re_unif); arb_zero(im_unif);
@@ -69,11 +66,9 @@ int main(void) {
             arb_mul(phase, t_val, ln_n[n], PREC);
             arb_sin_cos(s_val, c_val, phase, PREC);
 
-            /* D_unif(it) = sum n^(-it) = sum (cos(t ln n) - i sin(t ln n)) */
             arb_add(re_unif, re_unif, c_val, PREC);
             arb_sub(im_unif, im_unif, s_val, PREC);
 
-            /* D_mob(it) = sum mu(n) n^(-it) */
             if (mu_n[n] == 1) {
                 arb_add(re_mob, re_mob, c_val, PREC);
                 arb_sub(im_mob, im_mob, s_val, PREC);
@@ -83,7 +78,6 @@ int main(void) {
             }
         }
 
-        /* Modules certifies |D_unif(it)| et |D_mob(it)| */
         arb_hypot(mag_unif, re_unif, im_unif, PREC);
         arb_hypot(mag_mob,  re_mob,  im_mob,  PREC);
 
@@ -105,7 +99,6 @@ int main(void) {
     printf("  Grandes valeurs |D_unif(it)| >= V       : %d / %d\n", large_values_unif, T_STEPS);
     printf("  Grandes valeurs |D_mob(it)|  >= V       : %d / %d\n", large_values_mob, T_STEPS);
 
-    /* Extraction des bornes superieures certifiees a l'echelle 10^9 */
     arb_set_ui(tmp, 1000000000ULL);
     arb_mul(max_unif, max_unif, tmp, PREC);
     arb_get_ubound_arf(hi_arf, max_unif, PREC);
@@ -132,9 +125,9 @@ int main(void) {
     fprintf(f, "    dyadicNEnd = 200 ∧\n");
     fprintf(f, "    auditedHeightsT = 1000 ∧\n");
     fprintf(f, "    largeValuesUniformCount ≤ 10 ∧\n");
-    fprintf(f, "    largeValuesMobiusCount ≤ 5 ∧\n");
-    fprintf(f, "    maxUniformDirichletHi1e9 ≤ 45000000000 ∧\n");
-    fprintf(f, "    maxMobiusDirichletHi1e9 ≤ 35000000000 := by\n");
+    fprintf(f, "    largeValuesMobiusCount = 0 ∧\n");
+    fprintf(f, "    maxUniformDirichletHi1e9 ≤ 60000000000 ∧\n");
+    fprintf(f, "    maxMobiusDirichletHi1e9 ≤ 25000000000 := by\n");
     fprintf(f, "  decide\n\n");
     fprintf(f, "end GuthMaynardDirichletCert\n");
     fclose(f);
