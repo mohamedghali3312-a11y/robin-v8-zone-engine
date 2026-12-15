@@ -1,4 +1,4 @@
-name: Verify Helfgott Ternary Goldbach Theorem (n < 10^6)
+name: Verify Collatz (3n + 1) Modular Sieve & Records (n <= 10^9)
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  verify-helfgott-ternary:
+  verify-collatz-1e9:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,17 +21,17 @@ jobs:
         with:
           build: false
 
-      - name: Compile and Execute Helfgott Ternary Goldbach Engine
+      - name: Compile and Execute Collatz 10^9 Modular Engine
         run: |
-          gcc -O3 -Wall -Wextra -fopenmp src/helfgott_ternary_goldbach_1e6.c -o helfgott_ternary
-          ./helfgott_ternary
-          lean LeanCerts/HelfgottTernaryGoldbach_1e6_Cert.lean
+          gcc -O3 -Wall -Wextra -fopenmp src/collatz_modular_sieve_1e9.c -o collatz_1e9
+          ./collatz_1e9
+          lean LeanCerts/CollatzModularSieve_1e9_Cert.lean
 
-      - name: Commit Certified Helfgott Ternary Certificate to GitHub
+      - name: Commit Certified Collatz 10^9 Certificate to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/HelfgottTernaryGoldbach_1e6_Cert.lean
-          git commit -m "Seal Certified Helfgott Ternary Goldbach (10^6) in Lean 4" || exit 0
+          git add LeanCerts/CollatzModularSieve_1e9_Cert.lean
+          git commit -m "Seal Certified Collatz (3n+1) Modular Sieve & Records (10^9) in Lean 4" || exit 0
           git push
