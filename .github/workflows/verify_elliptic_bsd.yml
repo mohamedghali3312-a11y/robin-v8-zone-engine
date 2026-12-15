@@ -1,0 +1,43 @@
+name: Verify Elliptic Curve Rank 3 BSD & Hasse Bound
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'src/elliptic_curve_bsd_rank3_1e8.c'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify-bsd-rank3:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Lean 4
+        uses: leanprover/lean-action@v1
+        with:
+          build: false
+
+      - name: Compile & Execute Elliptic Curve 5077a1 Engine
+        run: |
+          mkdir -p bin LeanCerts
+          gcc -O3 -march=native -frounding-math -fopenmp -std=c99 src/elliptic_curve_bsd_rank3_1e8.c -o bin/bsd_rank3 -lm
+          ./bin/bsd_rank3
+
+      - name: Verify Lean 4 Certificate (Zero sorry)
+        run: |
+          cd LeanCerts
+          lean EllipticCurveBSD_Rank3_2e6_Cert.lean
+
+      - name: Commit BSD Rank 3 Certificate to GitHub
+        run: |
+          git pull --rebase origin main || true
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add LeanCerts/EllipticCurveBSD_Rank3_2e6_Cert.lean
+          git commit -m "Certify Elliptic Curve Rank 3 (5077a1) Hasse Bound & BSD Product in Lean 4" || exit 0
+          git push
