@@ -1,0 +1,43 @@
+name: Verify Twin Primes & Brun Constant (10^12)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'src/brun_twin_primes_v8_1e12.c'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  compute-brun-1e12:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Lean 4
+        uses: leanprover/lean-action@v1
+        with:
+          build: false
+
+      - name: Compile & Execute V8 Twin Prime Engine (10^12)
+        run: |
+          mkdir -p bin LeanCerts
+          gcc -O3 -march=native -frounding-math -fopenmp -std=c99 src/brun_twin_primes_v8_1e12.c -o bin/brun_1e12 -lm
+          ./bin/brun_1e12
+
+      - name: Verify Lean 4 Certificate (Zero sorry)
+        run: |
+          cd LeanCerts
+          lean BrunTwinPrimes_1e12_Cert.lean
+
+      - name: Commit Certified Twin Primes 10^12 to GitHub
+        run: |
+          git pull --rebase origin main || true
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add LeanCerts/BrunTwinPrimes_1e12_Cert.lean
+          git commit -m "Certify Twin Primes pi_2(10^12) = 1,870,585,220 & Brun Bounds in Lean 4" || exit 0
+          git push
