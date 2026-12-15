@@ -1,4 +1,4 @@
-name: Verify FLINT/Arb 256-Bit Ball Arithmetic Bounds
+name: Verify Guth-Maynard Dirichlet Polynomial Large Values (FLINT/Arb 256-Bit)
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  verify-arb-balls:
+  verify-gm-dirichlet:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -26,17 +26,17 @@ jobs:
         with:
           build: false
 
-      - name: Compile and Execute 256-Bit Arb Transcendental Audit
+      - name: Compile and Execute Guth-Maynard Dirichlet Polynomial Audit
         run: |
-          gcc -O3 -Wall -Wextra src/arb_256bit_riemann_euler_cert.c -o arb_cert -lflint -lmpfr -lgmp -lm
-          ./arb_cert
-          lean LeanCerts/Arb256BitBallArithmetic_Cert.lean
+          gcc -O3 -Wall -Wextra src/guth_maynard_dirichlet_poly_arb.c -o gm_dirichlet -lflint -lmpfr -lgmp -lm
+          ./gm_dirichlet
+          lean LeanCerts/GuthMaynardDirichletPoly_Cert.lean
 
-      - name: Commit Certified Arb 256-Bit Certificate to GitHub
+      - name: Commit Certified Guth-Maynard Dirichlet Certificate to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/Arb256BitBallArithmetic_Cert.lean
-          git commit -m "Seal Certified FLINT/Arb 256-Bit Ball Arithmetic Bounds in Lean 4" || exit 0
+          git add LeanCerts/GuthMaynardDirichletPoly_Cert.lean
+          git commit -m "Seal Certified Guth-Maynard Dirichlet Polynomial Audit (256-Bit Arb) in Lean 4" || exit 0
           git push
