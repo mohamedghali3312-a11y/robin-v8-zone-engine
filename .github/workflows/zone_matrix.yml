@@ -1,4 +1,4 @@
-name: Verify Strong Goldbach Conjecture (10^8) & Hardy-Littlewood C2 (256-Bit Arb)
+name: Verify Helfgott Ternary Goldbach Theorem (n < 10^6)
 
 on:
   push:
@@ -10,33 +10,28 @@ permissions:
   contents: write
 
 jobs:
-  verify-goldbach-c2:
+  verify-helfgott-ternary:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Install FLINT & Arb Rigorous Ball Arithmetic Library
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libflint-dev
 
       - name: Setup Lean 4
         uses: leanprover/lean-action@v1
         with:
           build: false
 
-      - name: Compile and Execute Goldbach (10^8) & C2 Engine
+      - name: Compile and Execute Helfgott Ternary Goldbach Engine
         run: |
-          gcc -O3 -Wall -Wextra -fopenmp src/goldbach_hardy_littlewood_arb.c -o goldbach_c2 -lflint -lmpfr -lgmp -lm
-          ./goldbach_c2
-          lean LeanCerts/GoldbachHardyLittlewood_1e8_Cert.lean
+          gcc -O3 -Wall -Wextra -fopenmp src/helfgott_ternary_goldbach_1e6.c -o helfgott_ternary
+          ./helfgott_ternary
+          lean LeanCerts/HelfgottTernaryGoldbach_1e6_Cert.lean
 
-      - name: Commit Certified Goldbach & C2 Certificate to GitHub
+      - name: Commit Certified Helfgott Ternary Certificate to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/GoldbachHardyLittlewood_1e8_Cert.lean
-          git commit -m "Seal Certified Strong Goldbach (10^8) & Hardy-Littlewood C2 in Lean 4" || exit 0
+          git add LeanCerts/HelfgottTernaryGoldbach_1e6_Cert.lean
+          git commit -m "Seal Certified Helfgott Ternary Goldbach (10^6) in Lean 4" || exit 0
           git push
