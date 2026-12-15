@@ -1,4 +1,4 @@
-name: Verify Guth-Maynard Dirichlet Polynomial Large Values (FLINT/Arb 256-Bit)
+name: Verify Strong Goldbach Conjecture (10^8) & Hardy-Littlewood C2 (256-Bit Arb)
 
 on:
   push:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  verify-gm-dirichlet:
+  verify-goldbach-c2:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -26,17 +26,17 @@ jobs:
         with:
           build: false
 
-      - name: Compile and Execute Guth-Maynard Dirichlet Polynomial Audit
+      - name: Compile and Execute Goldbach (10^8) & C2 Engine
         run: |
-          gcc -O3 -Wall -Wextra src/guth_maynard_dirichlet_poly_arb.c -o gm_dirichlet -lflint -lmpfr -lgmp -lm
-          ./gm_dirichlet
-          lean LeanCerts/GuthMaynardDirichletPoly_Cert.lean
+          gcc -O3 -Wall -Wextra -fopenmp src/goldbach_hardy_littlewood_arb.c -o goldbach_c2 -lflint -lmpfr -lgmp -lm
+          ./goldbach_c2
+          lean LeanCerts/GoldbachHardyLittlewood_1e8_Cert.lean
 
-      - name: Commit Certified Guth-Maynard Dirichlet Certificate to GitHub
+      - name: Commit Certified Goldbach & C2 Certificate to GitHub
         run: |
           git pull --rebase origin main || true
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@https://github.com"
-          git add LeanCerts/GuthMaynardDirichletPoly_Cert.lean
-          git commit -m "Seal Certified Guth-Maynard Dirichlet Polynomial Audit (256-Bit Arb) in Lean 4" || exit 0
+          git add LeanCerts/GoldbachHardyLittlewood_1e8_Cert.lean
+          git commit -m "Seal Certified Strong Goldbach (10^8) & Hardy-Littlewood C2 in Lean 4" || exit 0
           git push
