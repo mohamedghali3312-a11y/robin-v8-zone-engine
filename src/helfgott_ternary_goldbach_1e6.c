@@ -20,16 +20,23 @@ int main(void) {
         }
     }
 
-    uint32_t* odd_primes = malloc(80000 * sizeof(uint32_t));
-    if (!odd_primes) return 1;
+    uint32_t* odd_primes = malloc(((MAX_N / 10) + 1000) * sizeof(uint32_t));
+    if (!odd_primes) {
+        free(is_prime);
+        return 1;
+    }
     size_t n_odd = 0;
     for (uint32_t p = 3; p <= MAX_N; p += 2) {
         if (is_prime[p]) odd_primes[n_odd++] = p;
     }
 
-    /* 2. Precalcul ultra-rapide (O(N^2 / ln^2 N)) des paires ordonnees p2 <= p3 */
+    /* 2. Precalcul ultra-rapide des paires ordonnees p2 <= p3 */
     uint32_t* pair_ways = calloc(MAX_N + 1, sizeof(uint32_t));
-    if (!pair_ways) return 1;
+    if (!pair_ways) {
+        free(odd_primes);
+        free(is_prime);
+        return 1;
+    }
 
     #pragma omp parallel for schedule(dynamic, 256)
     for (size_t i = 0; i < n_odd; i++) {
@@ -62,12 +69,11 @@ int main(void) {
                 count += 1;
             }
 
-            /* Cas avec trois premiers impairs p1 <= p2 <= p3 */
+            /* Cas avec trois premiers impairs (p1, p2 <= p3) */
             for (size_t i = 0; i < n_odd; i++) {
                 uint32_t p1 = odd_primes[i];
                 if (3U * p1 > n) break;
                 uint32_t rem = n - p1;
-                /* On compte uniquement les paires p2 <= p3 avec p2 >= p1 */
                 count += pair_ways[rem];
             }
 
@@ -102,6 +108,10 @@ int main(void) {
     printf("  Decompositions ternaires a n = 999 999      : %llu\n", (unsigned long long)r3_at_999999);
     printf("  Temps de calcul parallele OpenMP            : %.2f s\n", elapsed_s);
 
+    free(pair_ways);
+    free(odd_primes);
+    free(is_prime);
+
     if (violations != 0 || min_r3_from_9 < 2ULL || r3_at_999999 < 1000000ULL) {
         fprintf(stderr, "[ERREUR] Audit Helfgott inattendu (min=%llu en n=%u)\n",
                 (unsigned long long)min_r3_from_9, min_r3_n);
@@ -125,10 +135,6 @@ int main(void) {
     fprintf(f, "  decide\n\n");
     fprintf(f, "end HelfgottTernary1e6\n");
     fclose(f);
-
-    free(pair_ways);
-    free(odd_primes);
-    free(is_prime);
 
     printf("Certificat Lean 4 genere : LeanCerts/HelfgottTernaryGoldbach_1e6_Cert.lean (0 sorryAx)\n");
     return 0;
