@@ -1,0 +1,50 @@
+name: Master Formal Audit (All 25+ Lean 4 Certificates)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'LeanCerts/*.lean'
+  workflow_dispatch:
+
+jobs:
+  audit-all-certificates:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Lean 4
+        uses: leanprover/lean-action@v1
+        with:
+          build: false
+
+      - name: Audit Every Certificate in LeanCerts/ (Zero sorry, Zero errors)
+        run: |
+          cd LeanCerts
+          TOTAL=0
+          echo "=== DÉBUT DE L'AUDIT FORMEL GLOBAL (LEAN 4) ==="
+
+          for file in *.lean; do
+            # Ignore les fichiers de configuration Lake (lakefile.lean)
+            if [ "$file" = "lakefile.lean" ]; then
+              continue
+            fi
+
+            echo "------------------------------------------------"
+            echo "[AUDIT] Vérification de : $file"
+
+            # 1. Vérifie l'absence stricte de 'sorry' ou 'axiom'
+            if grep -E -w "sorry|axiom" "$file"; then
+              echo "[ÉCHEC] Mot-clé interdit (sorry/axiom) détecté dans $file !"
+              exit 1
+            fi
+
+            # 2. Exécute le noyau Lean 4 sur le certificat
+            lean "$file"
+            echo "[OK] $file validé (0 sorry, 0 erreur)"
+            TOTAL=$((TOTAL + 1))
+          done
+
+          echo "================================================"
+          echo "SUCCÈS TOTAL : $TOTAL certificats Lean 4 audités et validés !"
