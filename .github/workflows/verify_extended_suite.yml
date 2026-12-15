@@ -1,0 +1,51 @@
+name: Verify Extended Suite (Collatz 10^10 & Helfgott 5e6)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'src/collatz_modular_sieve_1e10.c'
+      - 'src/helfgott_ternary_goldbach_1e7.c'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify-extended:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Lean 4
+        uses: leanprover/lean-action@v1
+        with:
+          build: false
+
+      - name: Compile & Execute Collatz 10^10 (if present)
+        run: |
+          mkdir -p bin LeanCerts
+          if [ -f src/collatz_modular_sieve_1e10.c ]; then
+            gcc -O3 -march=native -fopenmp -std=c99 src/collatz_modular_sieve_1e10.c -o bin/collatz_1e10
+            ./bin/collatz_1e10
+            lean LeanCerts/CollatzModularSieve_1e10_Cert.lean
+          fi
+
+      - name: Compile & Execute Helfgott 5e6 (if present)
+        run: |
+          mkdir -p bin LeanCerts
+          if [ -f src/helfgott_ternary_goldbach_1e7.c ]; then
+            gcc -O3 -march=native -fopenmp -std=c99 src/helfgott_ternary_goldbach_1e7.c -o bin/helfgott_5e6
+            ./bin/helfgott_5e6
+            lean LeanCerts/HelfgottTernaryGoldbach_5e6_Cert.lean
+          fi
+
+      - name: Commit New Lean 4 Certificates
+        run: |
+          git pull --rebase origin main || true
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@https://github.com"
+          git add LeanCerts/*.lean
+          git commit -m "Certify Collatz 10^10 & Helfgott 5e6 in Lean 4" || exit 0
+          git push
