@@ -7,7 +7,6 @@ import os
 
 st.set_page_config(page_title="Moteur Primoriel V8 (C99) & Lean 4", layout="centered")
 
-# 1. Compilation automatique du moteur C99 natif au démarrage du serveur
 C_SOURCE = """
 #include <stdint.h>
 #include <stdlib.h>
@@ -35,7 +34,6 @@ uint32_t sieve_v8_c99(uint32_t limit) {
     uint8_t* buf = (uint8_t*)malloc(limit + 1);
     if (!buf) return 0;
 
-    /* Copie ultra-rapide par blocs depuis l'anneau V8 pur (memcpy) */
     uint32_t pos = 0;
     while (pos <= limit) {
         uint32_t chunk = (limit + 1 - pos < V8_PERIOD) ? (limit + 1 - pos) : V8_PERIOD;
@@ -44,13 +42,11 @@ uint32_t sieve_v8_c99(uint32_t limit) {
     }
     if (limit >= 1) buf[1] = 0;
 
-    /* Restauration des 8 petits premiers uniquement dans la première période */
     const uint32_t sp[8] = {2, 3, 5, 7, 11, 13, 17, 19};
     for (int i = 0; i < 8; i++) {
         if (sp[i] <= limit) buf[sp[i]] = 1;
     }
 
-    /* Crible uniquement à partir de p = 23 par pas impairs */
     for (uint32_t p = 23; p * p <= limit; p += 2) {
         if (buf[p]) {
             for (uint32_t j = p * p; j <= limit; j += 2 * p) {
@@ -69,16 +65,16 @@ uint32_t sieve_v8_c99(uint32_t limit) {
 """
 
 @st.cache_resource
-def load_c99_engine():
-    with open("v8_engine.c", "w") as f:
+def load_c99_engine_v2():
+    with open("v8_engine_v2.c", "w") as f:
         f.write(C_SOURCE)
-    subprocess.run(["gcc", "-O3", "-march=native", "-shared", "-fPIC", "v8_engine.c", "-o", "libv8.so"], check=True)
-    lib = ctypes.CDLL(os.path.abspath("libv8.so"))
+    subprocess.run(["gcc", "-O3", "-march=native", "-shared", "-fPIC", "v8_engine_v2.c", "-o", "libv8_v2.so"], check=True)
+    lib = ctypes.CDLL(os.path.abspath("libv8_v2.so"))
     lib.sieve_v8_c99.argtypes = [ctypes.c_uint32]
     lib.sieve_v8_c99.restype = ctypes.c_uint32
     return lib
 
-c_engine = load_c99_engine()
+c_engine = load_c99_engine_v2()
 
 st.title("⚙️ Moteur Primoriel V₈ (C99 Natif) & Lean 4")
 st.caption("Par Mohamed Ghali — Exécution C99 compilée en direct & Certificats formels Lean 4")
@@ -87,7 +83,6 @@ st.markdown("""
 Cette démonstration exécute votre véritable moteur **C99 (`-O3`)** compilé sur le serveur et le compare à une approche standard, tout en générant des preuves formelles vérifiables dans **Lean 4**.
 """)
 
-# 2. Sélecteur de roue primorielle
 wheel_choice = st.selectbox(
     "Choisissez la roue primorielle Vₙ :",
     options=[
@@ -113,16 +108,14 @@ col3.metric("Entiers éliminés", f"{reduction_pct:.2f} %")
 
 st.divider()
 
-# 3. Duel réel : Crible standard vs Moteur C99 Natif V8
 st.subheader("⚡ Duel réel : Crible Standard vs Moteur C99 V₈")
 bench_limit = st.select_slider(
     "Plage d'entiers à filtrer :",
     options=[1_000_000, 2_000_000, 5_000_000, 10_000_000],
-    value=5_000_000
+    value=10_000_000
 )
 
 if st.button("🚀 Lancer le moteur C99 natif"):
-    # Crible standard en Python
     t0 = time.perf_counter()
     sieve_std = bytearray(b"\x01") * (bench_limit + 1)
     sieve_std[0:2] = b"\x00\x00"
@@ -132,7 +125,6 @@ if st.button("🚀 Lancer le moteur C99 natif"):
     count_std = sum(sieve_std)
     t_std = (time.perf_counter() - t0) * 1000.0
 
-    # Vrai moteur C99 V8 compilé avec GCC -O3
     t1 = time.perf_counter()
     count_c99 = c_engine.sieve_v8_c99(bench_limit)
     t_c99 = (time.perf_counter() - t1) * 1000.0
@@ -146,7 +138,6 @@ if st.button("🚀 Lancer le moteur C99 natif"):
 
 st.divider()
 
-# 4. Testeur de symétrie miroir
 st.subheader("🪞 Testeur de Symétrie Miroir (r ↔ V - r)")
 r_input = st.number_input(
     f"Entrez un résidu r entre 1 et {V - 1} :",
@@ -170,7 +161,6 @@ st.success(f"**Invariance confirmée :** gcd({V}, {r_input}) = {math.gcd(V, r_in
 
 st.divider()
 
-# 5. Générateur de certificat Lean 4
 st.subheader("🛡️ Générer le Certificat Lean 4 correspondant")
 lean_code = f"""-- Certificat généré en direct par le moteur C99/Lean 4 de Mohamed Ghali
 namespace MirrorCertificate
