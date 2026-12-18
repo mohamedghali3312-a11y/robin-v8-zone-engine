@@ -1,33 +1,88 @@
 import streamlit as st
 import math
 import time
+import subprocess
+import ctypes
+import os
 
-st.set_page_config(page_title="Moteur Primoriel V8 & Certificats Lean 4", layout="centered")
+st.set_page_config(page_title="Moteur Primoriel V8 (C99) & Lean 4", layout="centered")
 
-@st.cache_data
-def build_v8_wheel_template():
-    """Pré-calcule l'anneau V8 une seule fois en mémoire (comme v8_wheel_ring en C99)."""
-    period = 9_699_690
-    wheel = bytearray(b"\x01") * period
-    wheel[0] = 0
-    for sp in (2, 3, 5, 7, 11, 13, 17, 19):
-        wheel[sp::sp] = b"\x00" * ((period - 1 - sp) // sp + 1)
-    # On remet les 8 petits premiers à 1 pour le comptage exact
-    for sp in (2, 3, 5, 7, 11, 13, 17, 19):
-        wheel[sp] = 1
-    return bytes(wheel)
+# 1. Compilation automatique du moteur C99 natif au démarrage du serveur
+C_SOURCE = """
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
 
-V8_TEMPLATE = build_v8_wheel_template()
+#define V8_PERIOD 9699690U
+static uint8_t v8_mask[V8_PERIOD];
+static int initialized = 0;
 
-st.title("⚙️ Roue Primorielle V₈ & Vérification Formelle Lean 4")
-st.caption("Par Mohamed Ghali — Démonstrateur interactif de réduction d'espace et de symétrie miroir")
+void init_v8(void) {
+    if (initialized) return;
+    memset(v8_mask, 1, V8_PERIOD);
+    v8_mask[0] = 0;
+    const uint32_t sp[8] = {2, 3, 5, 7, 11, 13, 17, 19};
+    for (int i = 0; i < 8; i++) {
+        for (uint32_t j = sp[i]; j < V8_PERIOD; j += sp[i]) {
+            v8_mask[j] = 0;
+        }
+        v8_mask[sp[i]] = 1;
+    }
+    initialized = 1;
+}
+
+uint32_t sieve_v8_c99(uint32_t limit) {
+    init_v8();
+    uint8_t* buf = (uint8_t*)malloc(limit + 1);
+    if (!buf) return 0;
+
+    /* Copie ultra-rapide par blocs depuis l'anneau V8 pré-calculé (memcpy) */
+    uint32_t pos = 0;
+    while (pos <= limit) {
+        uint32_t chunk = (limit + 1 - pos < V8_PERIOD) ? (limit + 1 - pos) : V8_PERIOD;
+        memcpy(buf + pos, v8_mask, chunk);
+        pos += chunk;
+    }
+    if (limit >= 1) buf[1] = 0;
+
+    /* Crible uniquement à partir de p = 23 par pas impairs */
+    for (uint32_t p = 23; p * p <= limit; p += 2) {
+        if (buf[p]) {
+            for (uint32_t j = p * p; j <= limit; j += 2 * p) {
+                buf[j] = 0;
+            }
+        }
+    }
+
+    uint32_t count = 0;
+    for (uint32_t i = 2; i <= limit; i++) {
+        count += buf[i];
+    }
+    free(buf);
+    return count;
+}
+"""
+
+@st.cache_resource
+def load_c99_engine():
+    with open("v8_engine.c", "w") as f:
+        f.write(C_SOURCE)
+    subprocess.run(["gcc", "-O3", "-march=native", "-shared", "-fPIC", "v8_engine.c", "-o", "libv8.so"], check=True)
+    lib = ctypes.CDLL(os.path.abspath("libv8.so"))
+    lib.sieve_v8_c99.argtypes = [ctypes.c_uint32]
+    lib.sieve_v8_c99.restype = ctypes.c_uint32
+    return lib
+
+c_engine = load_c99_engine()
+
+st.title("⚙️ Moteur Primoriel V₈ (C99 Natif) & Lean 4")
+st.caption("Par Mohamed Ghali — Exécution C99 compilée en direct & Certificats formels Lean 4")
 
 st.markdown("""
-Cet outil illustre comment les **roues primorielles** ($V_n = \\prod_{i=1}^n p_i$) et la **symétrie miroir** 
-($\\gcd(V, r) = 1 \\iff \\gcd(V, V - r) = 1$) éliminent plus de **82,9 %** des calculs inutiles avant exécution en C99.
+Cette démonstration exécute votre véritable moteur **C99 (`-O3`)** compilé sur le serveur et le compare à une approche standard, tout en générant des preuves formelles vérifiables dans **Lean 4**.
 """)
 
-# 1. Choix de la roue primorielle
+# 2. Sélecteur de roue primorielle
 wheel_choice = st.selectbox(
     "Choisissez la roue primorielle Vₙ :",
     options=[
@@ -53,45 +108,40 @@ col3.metric("Entiers éliminés", f"{reduction_pct:.2f} %")
 
 st.divider()
 
-# 2. Chronomètre comparatif en direct : Crible classique vs Repère Glissant Roue V8
-st.subheader("⏱️ Benchmark en direct : Crible Classique vs Roue V₈")
+# 3. Duel réel : Crible standard vs Moteur C99 Natif V8
+st.subheader("⚡ Duel réel : Crible Standard vs Moteur C99 V₈")
 bench_limit = st.select_slider(
     "Plage d'entiers à filtrer :",
-    options=[500_000, 1_000_000, 2_000_000, 5_000_000],
-    value=2_000_000
+    options=[1_000_000, 2_000_000, 5_000_000, 10_000_000],
+    value=5_000_000
 )
 
-if st.button("🚀 Lancer le duel de performance"):
-    # Méthode 1 : Crible d'Ératosthène classique (part de zéro sur tous les entiers)
+if st.button("🚀 Lancer le moteur C99 natif"):
+    # Crible standard en Python
     t0 = time.perf_counter()
-    sieve_classic = bytearray(b"\x01") * (bench_limit + 1)
-    sieve_classic[0:2] = b"\x00\x00"
+    sieve_std = bytearray(b"\x01") * (bench_limit + 1)
+    sieve_std[0:2] = b"\x00\x00"
     for p in range(2, int(bench_limit**0.5) + 1):
-        if sieve_classic[p]:
-            sieve_classic[p*p : bench_limit + 1 : p] = b"\x00" * ((bench_limit - p*p) // p + 1)
-    count_classic = sum(sieve_classic)
-    t_classic = (time.perf_counter() - t0) * 1000.0
+        if sieve_std[p]:
+            sieve_std[p*p : bench_limit + 1 : p] = b"\x00" * ((bench_limit - p*p) // p + 1)
+    count_std = sum(sieve_std)
+    t_std = (time.perf_counter() - t0) * 1000.0
 
-    # Méthode 2 : Copie directe depuis l'anneau pré-calculé V8 (memcpy) + saut des petits facteurs
+    # Vrai moteur C99 V8 compilé avec GCC -O3
     t1 = time.perf_counter()
-    sieve_v8 = bytearray(V8_TEMPLATE[:bench_limit + 1])
-    sieve_v8[1] = 0
-    for p in range(23, int(bench_limit**0.5) + 1, 2):
-        if sieve_v8[p]:
-            sieve_v8[p*p : bench_limit + 1 : 2*p] = b"\x00" * ((bench_limit - p*p) // (2*p) + 1)
-    count_v8 = sum(sieve_v8)
-    t_v8 = (time.perf_counter() - t1) * 1000.0
+    count_c99 = c_engine.sieve_v8_c99(bench_limit)
+    t_c99 = (time.perf_counter() - t1) * 1000.0
 
-    speedup = t_classic / max(t_v8, 0.01)
+    speedup = t_std / max(t_c99, 0.01)
 
     b1, b2, b3 = st.columns(3)
-    b1.metric("Crible Classique", f"{t_classic:.2f} ms", "Départ à froid (100 %)")
-    b2.metric("Moteur Roue V₈", f"{t_v8:.2f} ms", f"⚡ {speedup:.1f}x plus rapide")
-    b3.metric("Premiers trouvés", f"{count_v8:,}".replace(",", " "), "✅ Exact" if count_classic == count_v8 else "❌ Erreur")
+    b1.metric("Crible Standard", f"{t_std:.2f} ms", "Sans roue V₈")
+    b2.metric("Moteur C99 V₈", f"{t_c99:.2f} ms", f"⚡ {speedup:.1f}x plus rapide")
+    b3.metric("Premiers trouvés", f"{count_c99:,}".replace(",", " "), "✅ Identique" if count_std == count_c99 else "❌ Erreur")
 
 st.divider()
 
-# 3. Test interactif de la symétrie miroir
+# 4. Testeur de symétrie miroir
 st.subheader("🪞 Testeur de Symétrie Miroir (r ↔ V - r)")
 r_input = st.number_input(
     f"Entrez un résidu r entre 1 et {V - 1} :",
@@ -115,9 +165,9 @@ st.success(f"**Invariance confirmée :** gcd({V}, {r_input}) = {math.gcd(V, r_in
 
 st.divider()
 
-# 4. Générateur de certificat Lean 4 à la volée
+# 5. Générateur de certificat Lean 4
 st.subheader("🛡️ Générer le Certificat Lean 4 correspondant")
-lean_code = f"""-- Certificat généré en direct par le démonstrateur de Mohamed Ghali
+lean_code = f"""-- Certificat généré en direct par le moteur C99/Lean 4 de Mohamed Ghali
 namespace MirrorCertificate
 
 def V : Nat := {V}
