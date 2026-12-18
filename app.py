@@ -26,7 +26,6 @@ void init_v8(void) {
         for (uint32_t j = sp[i]; j < V8_PERIOD; j += sp[i]) {
             v8_mask[j] = 0;
         }
-        v8_mask[sp[i]] = 1;
     }
     initialized = 1;
 }
@@ -36,7 +35,7 @@ uint32_t sieve_v8_c99(uint32_t limit) {
     uint8_t* buf = (uint8_t*)malloc(limit + 1);
     if (!buf) return 0;
 
-    /* Copie ultra-rapide par blocs depuis l'anneau V8 pré-calculé (memcpy) */
+    /* Copie ultra-rapide par blocs depuis l'anneau V8 pur (memcpy) */
     uint32_t pos = 0;
     while (pos <= limit) {
         uint32_t chunk = (limit + 1 - pos < V8_PERIOD) ? (limit + 1 - pos) : V8_PERIOD;
@@ -44,6 +43,12 @@ uint32_t sieve_v8_c99(uint32_t limit) {
         pos += chunk;
     }
     if (limit >= 1) buf[1] = 0;
+
+    /* Restauration des 8 petits premiers uniquement dans la première période */
+    const uint32_t sp[8] = {2, 3, 5, 7, 11, 13, 17, 19};
+    for (int i = 0; i < 8; i++) {
+        if (sp[i] <= limit) buf[sp[i]] = 1;
+    }
 
     /* Crible uniquement à partir de p = 23 par pas impairs */
     for (uint32_t p = 23; p * p <= limit; p += 2) {
